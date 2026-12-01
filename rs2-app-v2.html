@@ -698,7 +698,7 @@
         </div>
 
         <div class="section-title">Údaje Prevádzkovateľa</div>
-        <div class="device-scan-panel"><button type="button" class="btn-label-rescan" data-scan-lock onclick="document.getElementById('customer-photo-upload').value='';document.getElementById('customer-photo-upload').click()">📷 NAČÍTAŤ ZÁKAZNÍKA Z FOTO / SCREENSHOTU</button><input id="customer-photo-upload" type="file" accept="image/*" hidden onchange="handleDeviceLabelPhoto(event)"><small>Import neprepíše fotografiu výrobného štítku. Údaje pred vložením skontrolujte.</small></div>
+        <div class="device-scan-panel"><button type="button" class="btn-label-rescan" data-scan-lock onclick="document.getElementById('customer-photo-upload').value='';document.getElementById('customer-photo-upload').click()">📷 NAČÍTAŤ ZÁKAZNÍKA A ZARIADENIE Z FOTO</button><input id="customer-photo-upload" type="file" accept="image/*" hidden onchange="handleDeviceLabelPhoto(event)"><small>Načíta meno, adresu, model a S/N zo screenshotu. Import neprepíše fotografiu výrobného štítku. Údaje pred vložením skontrolujte.</small></div>
         <div class="form-group"><input type="text" id="inp-company" autocomplete="off" placeholder="Firma / Názov" oninput="render();renderContactSuggestions()" aria-controls="rs2-contact-companies" aria-expanded="false"><div id="rs2-contact-companies" class="rs2-contact-matches" hidden></div></div>
         <div class="form-group"><input type="text" id="inp-name" autocomplete="off" placeholder="Meno a priezvisko" oninput="render();renderContactSuggestions()" aria-controls="rs2-contact-names" aria-expanded="false"><div id="rs2-contact-names" class="rs2-contact-matches" hidden></div></div>
         <div class="form-row">
@@ -2738,12 +2738,34 @@
         return list;
     }
     function findManufacturer(text) { return brandCandidates(text)[0]?.value || ''; }
+    // Protherm service app: the unlabelled serial and complete model are above
+    // "Montáž / spustenie", not inside the technician/customer address blocks.
+    function prothermServiceHeader(rawText) {
+        const text = normalizeOcrText(rawText);
+        const heading = /(?:mont[aá][žz]\s*\/?\s*spustenie|d[aá]tum\s+mont[aá][žz]e|mont[aá][žz]nik|servisn[yý]\s+technik|koncov[yý]\s+z[aá]kazn[ií]k)/i.exec(text);
+        if (!heading) return null;
+        const header = text.slice(0, heading.index).replace(/\bprotherm\b/gi, ' ').replace(/\s+/g, ' ');
+        const model = header.match(/\b(Tiger\s+Condens\s+\d{1,3}\s*\/\s*\d{1,3}\s+[A-Z0-9]+(?:\s*-\s*[A-Z0-9]+)*\s*\/\s*\d+(?:\s*\(\s*[A-Z0-9]+(?:\s*-\s*[A-Z0-9]+)*\s*\))?)/i);
+        if (!model) return null;
+        const modelValue = model[1].replace(/\s*([/-])\s*/g, '$1').replace(/\(\s*/g, '(').replace(/\s*\)/g, ')');
+        const prefix = header.slice(0, model.index);
+        const serials = [...prefix.matchAll(/(?:^|[^A-Z0-9])(\d{20,28}(?:[A-Z]\d{1,2})?)(?=$|[^A-Z0-9])/gi)]
+            .map(match => match[1]).filter(value => decodeVaillantGroupSerial(value, 'Protherm'));
+        const distinct = [...new Set(serials)];
+        return { manufacturer: 'Protherm', model: modelValue, serial: distinct.length === 1 ? distinct[0] : '' };
+    }
     function parseLabelCandidates(rawText, pass = 'text', confidence = 70) {
         const text = normalizeOcrText(rawText), lines = text.split('\n').map(cleanValue).filter(Boolean), out = [];
         const add = (field, value, strength, evidence) => {
             value = validField(field, value);
             if (value) out.push({ field, value, strength, evidence, pass, confidence });
         };
+        const serviceHeader = prothermServiceHeader(text);
+        if (serviceHeader) {
+            for (const [field, value] of Object.entries(serviceHeader)) {
+                if (value) add(field, value, 130, 'Protherm servisný screenshot: hlavička zariadenia');
+            }
+        }
         const brands = brandCandidates(text);
         brands.forEach(b => {
             const ownLine = lines.some(line => foldLabel(cleanValue(line)) === foldLabel(b.value));
@@ -3041,7 +3063,11 @@
         const result = {};
         LABEL_FIELDS.forEach(([field]) => {
             const groups = new Map();
-            candidates.filter(c =>
+            // A complete, scoped screenshot header outranks generic partial
+            // model guesses (e.g. model truncated at a parenthesized suffix).
+            const headerCandidates = candidates.filter(c => c.field === field && c.evidence === 'Protherm servisný screenshot: hlavička zariadenia');
+            const sourceCandidates = headerCandidates.length ? headerCandidates : candidates;
+            sourceCandidates.filter(c =>
                 c.field === field &&
                 !(field === 'power' && c.pass !== 'text' && c.confidence < 75) &&
                 !(field === 'manufacturer' && c.value.length <= 3 && c.confidence < 70)
@@ -3882,7 +3908,10 @@
             if (!value && ['manufacturer', 'model', 'serial'].includes(key)) missing.push(label);
             const row = document.createElement('div'); row.className = 'scan-field';
             const header = document.createElement('label'); header.className = 'scan-field-label';
-            const check = document.createElement('input'); check.type = 'checkbox'; check.id = 'scan-use-' + key; check.checked = !!value && !!candidate?.reliable && (!current || current === value);
+            const headerProposal = candidate?.evidence === 'Protherm servisný screenshot: hlavička zariadenia' &&
+                !candidate.conflict && candidate.confidence >= 80;
+            const check = document.createElement('input'); check.type = 'checkbox'; check.id = 'scan-use-' + key;
+            check.checked = !!value && (!!candidate?.reliable || headerProposal) && (!current || current === value);
             header.append(check, document.createTextNode(' ' + label)); row.append(header);
             const input = document.createElement('input'); input.id = 'scan-value-' + key; input.type = 'text'; input.value = value; input.maxLength = 100;
             input.setAttribute('aria-label', label); input.placeholder = 'Nerozpoznané – doplňte podľa fotografie';
