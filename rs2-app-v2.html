@@ -522,8 +522,8 @@
 <div id="label-scan-modal" role="dialog" aria-modal="true" aria-labelledby="label-scan-title">
     <div class="label-scan-card">
         <div class="label-scan-head">
-            <h2 id="label-scan-title">📷 Výrobný štítok zariadenia</h2>
-            <p>Odfotografujte štítok a aplikácia sa pokúsi automaticky vyplniť technické údaje.</p>
+            <h2 id="label-scan-title">📷 Štítok / údaje z fotografie</h2>
+            <p>Odfotografujte štítok alebo vyberte screenshot s údajmi zariadenia a zákazníka.</p>
         </div>
         <div class="label-scan-body">
             <div class="label-scan-tip">
@@ -580,6 +580,7 @@
             <div id="label-review" hidden>
                 <p class="scan-help">Skontrolujte návrhy podľa fotografie. Neisté návrhy treba upraviť alebo osobitne zaškrtnúť. Zaškrtnuté údaje sa prenesú do správy. Prázdne alebo nezaškrtnuté polia zachovajú pôvodný údaj.</p>
                 <div id="label-review-fields"></div>
+                <div id="customer-photo-review" hidden></div>
                 <button type="button" class="btn-label-camera" data-scan-lock onclick="confirmLabelData()">VLOŽIŤ VYBRANÉ ÚDAJE DO DOKUMENTU</button>
                 <button type="button" class="btn-label-skip" data-scan-lock onclick="lookupScannedReport()">🔎 Vyhľadať protokoly podľa načítaného čísla</button>
             </div>
@@ -697,6 +698,7 @@
         </div>
 
         <div class="section-title">Údaje Prevádzkovateľa</div>
+        <div class="device-scan-panel"><button type="button" class="btn-label-rescan" data-scan-lock onclick="document.getElementById('customer-photo-upload').value='';document.getElementById('customer-photo-upload').click()">📷 NAČÍTAŤ ZÁKAZNÍKA Z FOTO / SCREENSHOTU</button><input id="customer-photo-upload" type="file" accept="image/*" hidden onchange="handleDeviceLabelPhoto(event)"><small>Import neprepíše fotografiu výrobného štítku. Údaje pred vložením skontrolujte.</small></div>
         <div class="form-group"><input type="text" id="inp-company" autocomplete="off" placeholder="Firma / Názov" oninput="render();renderContactSuggestions()" aria-controls="rs2-contact-companies" aria-expanded="false"><div id="rs2-contact-companies" class="rs2-contact-matches" hidden></div></div>
         <div class="form-group"><input type="text" id="inp-name" autocomplete="off" placeholder="Meno a priezvisko" oninput="render();renderContactSuggestions()" aria-controls="rs2-contact-names" aria-expanded="false"><div id="rs2-contact-names" class="rs2-contact-matches" hidden></div></div>
         <div class="form-row">
@@ -2584,6 +2586,45 @@
     function cleanValue(value) {
         return String(value || '').replace(/^[\s:;#=|]+/, '').replace(/[\s:;,.|]+$/, '').trim();
     }
+    // Import customer details only from an explicitly labelled customer block.
+    // Never use the installer or service technician's address as the customer's.
+    function parseCustomerPhotoText(rawText) {
+        const passes = normalizeOcrText(rawText).split(/\n(?=\[[^\n]+\]\n)/);
+        const results = [];
+        for (const pass of passes) {
+            const lines = pass.split('\n').map(line => line.trim()).filter(Boolean);
+            for (let i = 0; i < lines.length; i++) {
+                const header = lines[i].match(/^(?:koncov[yý]\s+z[aá]kazn[ií]k|[uú]daje\s+z[aá]kazn[ií]ka|z[aá]kazn[ií]k|prev[aá]dzkovate[lľ])\s*[:\-]?\s*(.*)$/i);
+                if (!header) continue;
+                const block = [header[1]];
+                for (let j = i + 1; j < Math.min(lines.length, i + 7); j++) {
+                    if (/^(?:mont[aá][žz]nik|servisn[yý]\s+technik|n[aá]vrat|sp[aä]ť|sk[eé]n|hist[oó]ria|nastavenia|d[aá]tum|z[aá]ruka|telefon|telef[oó]n|e-?mail|výrobn[ée] číslo|\[)/i.test(lines[j])) break;
+                    block.push(lines[j]);
+                }
+                const value = block.filter(Boolean).join(' ');
+                const address = value.match(/^(.*?)\b(\d{3}\s?\d{2})\b\s*[,;]?\s*(.+)$/);
+                if (!address) continue;
+                const parts = address[1].replace(/[,;\s]+$/, '').split(/\s*[,;]\s*/).filter(Boolean);
+                if (parts.length < 2) continue;
+                let street = parts.pop();
+                if (/^\d+[a-z]?(?:\s*\/\s*\d+[a-z]?)?$/i.test(street) && parts.length >= 2) street = parts.pop() + ' ' + street;
+                const name = parts.join(' ').trim();
+                const city = address[3].replace(/[,;].*$/, '').trim();
+                const zip = address[2].replace(/\s/g, '').replace(/^(\d{3})(\d{2})$/, '$1 $2');
+                if (!name || name.length > 100 || /\d/.test(name) || !/\p{L}/u.test(name) ||
+                    !/\p{L}/u.test(street) || street.length > 120 || !city || city.length > 80 || /\d|@/.test(city)) continue;
+                results.push({ name, street, city: zip + ' ' + city });
+            }
+        }
+        // Keep OCR spellings intact. Conflicting readings need explicit selection.
+        const unique = [...new Map(results.map(value => [JSON.stringify(value), value])).values()];
+        return { value: unique[0] || null, conflict: unique.length > 1, alternatives: unique.slice(1, 5) };
+    }
+    const CUSTOMER_PHOTO_FIELDS = [
+        ['name', 'inp-name', 'Meno a priezvisko'],
+        ['street', 'inp-street', 'Ulica a číslo'],
+        ['city', 'inp-city', 'PSČ a mesto']
+    ];
     const FIELD_LABELS = {
         manufacturer: '(?:MANUFACTURER|MANUFACTURED BY|HERSTELLER|VYROBCA|VYROBCE|ZNACKA|BRAND|MARQUE)',
         model: '(?:MODEL(?:LO|LE|L)?|MOD[ÈE]LE|TYP(?:E|EN)?|NAZOV(?: ZARIADENIA)?|ZARIADENIE|DEVICE(?: NAME)?|PRODUCT NAME|BEZEICHNUNG)',
@@ -3642,6 +3683,7 @@
 
     window.openLabelCamera = async () => {
         if (scanState.busy) return;
+        scanState.customerImport = false;
         showLabelScanModal();
         releaseLiveStream(false);
         scanState.liveCodes = [];
@@ -3790,6 +3832,43 @@
         }
         render(); return filled;
     }
+    function showCustomerPhotoResults() {
+        const container = byId('customer-photo-review');
+        container.replaceChildren();
+        const parsed = parseCustomerPhotoText(lastLabelOcrText);
+        container.hidden = !parsed.value && !scanState.customerImport;
+        if (container.hidden) return;
+        const heading = document.createElement('p');
+        heading.textContent = parsed.conflict ? 'Zákazník – rozdielne čítania, skontrolujte podľa fotografie.' : 'Zákazník – skontrolujte meno a adresu podľa fotografie.';
+        container.append(heading);
+        for (const [key, id, label] of CUSTOMER_PHOTO_FIELDS) {
+            const value = parsed.value?.[key] || '', current = byId(id).value;
+            const row = document.createElement('div'); row.className = 'scan-field';
+            const header = document.createElement('label'); header.className = 'scan-field-label';
+            const check = document.createElement('input'); check.type = 'checkbox'; check.id = 'scan-use-customer-' + key;
+            check.checked = !!value && !parsed.conflict && (!current || current === value);
+            header.append(check, document.createTextNode(' ' + label)); row.append(header);
+            const input = document.createElement('input'); input.type = 'text'; input.id = 'scan-value-customer-' + key;
+            input.value = value; input.maxLength = 150; input.setAttribute('aria-label', label);
+            input.placeholder = 'Doplňte podľa fotografie';
+            input.addEventListener('input', () => { check.checked = !!input.value.trim(); });
+            row.append(input);
+            if (parsed.conflict) {
+                const choices = [...new Set([value, ...parsed.alternatives.map(item => item[key])])].filter(Boolean);
+                if (choices.length > 1) {
+                    const select = document.createElement('select'); select.setAttribute('aria-label', 'Ďalšie návrhy: ' + label);
+                    const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Ďalšie čítania'; select.append(placeholder);
+                    choices.forEach(choice => { const option = document.createElement('option'); option.value = choice; option.textContent = choice; select.append(option); });
+                    select.addEventListener('change', () => { if (select.value) { input.value = select.value; check.checked = true; } });
+                    row.append(select);
+                }
+            }
+            if (current && current !== value) {
+                const hint = document.createElement('small'); hint.textContent = 'V dokumente je: ' + current + '. Prepíše sa iba po zaškrtnutí.'; row.append(hint);
+            }
+            container.append(row);
+        }
+    }
     function showLabelResults(autoFill = false, initial = {}) {
         scanState.results = rankLabelCandidates(scanState.candidates);
         const container = byId('label-review-fields'); container.replaceChildren();
@@ -3797,7 +3876,7 @@
         LABEL_FIELDS.forEach(([key, id, label]) => {
             const candidate = scanState.results[key], value = candidate?.value || '', current = byId(id).value;
             // Existing values and changes made while scanning must survive automatic filling.
-            if (autoFill && key !== 'power' && candidate?.reliable && !current && !initial[key]) {
+            if (autoFill && !scanState.customerImport && key !== 'power' && candidate?.reliable && !current && !initial[key]) {
                 setFieldFromOcr(id, value); filled.push(label);
             }
             if (!value && ['manufacturer', 'model', 'serial'].includes(key)) missing.push(label);
@@ -3823,6 +3902,7 @@
         });
         render();
         refreshLabelSerialInfo();
+        showCustomerPhotoResults();
         byId('label-review').hidden = false;
         byId('label-method-log').textContent = scanState.log.join('\n');
         const message = (filled.length ? 'Do prázdnych polí vložené: ' + filled.join(', ') + '. ' : '') +
@@ -3833,6 +3913,10 @@
         const data = {};
         LABEL_FIELDS.forEach(([key]) => { if (byId('scan-use-' + key)?.checked) data[key] = byId('scan-value-' + key).value.trim(); });
         const filled = applyDeviceData(data);
+        for (const [key, id, label] of CUSTOMER_PHOTO_FIELDS) {
+            if (byId('scan-use-customer-' + key)?.checked && setFieldFromOcr(id, byId('scan-value-customer-' + key).value.trim())) filled.push(label);
+        }
+        render(); saveDraft();
         byId('device-scan-status').textContent = filled.length ? 'Údaje vložené do dokumentu: ' + filled.join(', ') + '.' : 'Neboli vybrané žiadne vyplnené údaje.';
         closeLabelScanModal();
     }
@@ -3869,12 +3953,13 @@
         if (scanState.worker) { Promise.resolve(scanState.worker.terminate()).catch(() => {}); scanState.worker = null; }
         scanState.workerPromise = null;
         scanBusy(false);
-        if (scanState.candidates.length) showLabelResults(false);
+        if (scanState.candidates.length || lastLabelOcrText) showLabelResults(false);
         byId('device-scan-status').textContent = 'Rozpoznávanie zastavené. Údaje môžete skontrolovať alebo načítať znova.';
         setOcrProgress(0, 'Rozpoznávanie zastavené. Môžete orezať fotku alebo upraviť údaje.');
     }
     window.handleDeviceLabelPhoto = async event => {
         const file = event.target.files?.[0]; if (!file || scanState.busy) return;
+        scanState.customerImport = event.target.id === 'customer-photo-upload';
         stopLiveLabelCamera();
         showLabelScanModal();
         const token = ++scanState.token; scanBusy(true); byId('label-review').hidden = true; byId('label-scan-result').style.display = 'none'; setOcrProgress(2, 'Načítavam fotografiu…');
@@ -3883,8 +3968,10 @@
             scanState.image = canvas; scanState.crop = null;
             scanState.candidates = []; scanState.log = []; lastLabelOcrText = ''; byId('label-raw-text').value = '';
             byId('label-review').hidden = true; byId('label-editor').hidden = false;
-            showDevicePhoto(encodeDraftPhoto(canvas, .9));
-            saveDraft();
+            if (!scanState.customerImport) {
+                showDevicePhoto(encodeDraftPhoto(canvas, .9));
+                saveDraft();
+            }
             drawLabelEditor(); scanBusy(false); await runLabelScan();
         } catch (error) {
             if (token === scanState.token) { scanBusy(false); scanMessage(error.message); setOcrProgress(0, 'Fotografiu sa nepodarilo načítať.'); }
