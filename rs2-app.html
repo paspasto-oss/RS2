@@ -1973,7 +1973,8 @@
                 }
                 conc.innerHTML = 'Na základe vykonanej odbornej prehliadky je zariadenie <strong>SPÔSOBILÉ</strong> bezpečnej prevádzky v rozsahu vykonanej kontroly.'+intervalText;
             }else{
-                conc.innerHTML = 'Na základe vykonanej servisnej/technickej kontroly nebol zistený stav, ktorý by v rozsahu tejto kontroly bránil prevádzke zariadenia. Tento protokol nenahrádza odbornú prehliadku a odbornú skúšku iného vyhradeného technického zariadenia, ak ju vyžaduje osobitný predpis.';
+                conc.innerHTML = 'Na základe vykonanej servisnej/technickej kontroly nebol zistený stav, ktorý by v rozsahu tejto kontroly bránil prevádzke zariadenia.';
+                if (!scenarioData.form.heatPump) conc.textContent += ' Tento protokol nenahrádza odbornú prehliadku a odbornú skúšku iného vyhradeného technického zariadenia, ak ju vyžaduje osobitný predpis.';
             }
         } else {
             statusBox.textContent = scenarioData.statutory ? "ZARIADENIE NIE JE SPÔSOBILÉ PREVÁDZKY" : "ZISTENÉ NEDOSTATKY – VYŽADUJE SA NÁPRAVA";
