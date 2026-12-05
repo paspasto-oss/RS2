@@ -2609,8 +2609,20 @@
     function cleanValue(value) {
         return String(value || '').replace(/^[\s:;#=|]+/, '').replace(/[\s:;,.|]+$/, '').trim();
     }
-    // Import customer details only from an explicitly labelled customer block.
-    // Never use the installer or service technician's address as the customer's.
+    // Contacts must stay inside the explicitly labelled customer block.
+    // Never import the installer or service technician's contact details.
+    function parseCustomerPhotoContacts(block) {
+        const text = block.join('\n');
+        const email = text.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+\s*@\s*[a-z0-9-]+(?:\s*\.\s*[a-z0-9-]+)*\s*\.\s*[a-z]{2,}(?![a-z0-9-])/i);
+        const labelled = text.match(/(?:^|[\s,;|])(?:telef[oó]n|telefon|tel\.?|mobil(?:n[yý])?(?:\s+telef[oó]n)?|phone)\s*[:=.-]?\s*((?:\+|00)?[0-9][0-9 ()/.-]*[0-9])/i);
+        const standalone = text.match(/(?:^|\n)\s*((?:\+|00)[0-9][0-9 ()/.-]*[0-9]|0[1-9][0-9 ()/.-]*[0-9])(?=\s*(?:$|\n|[,;|]|e-?mail\b))/i);
+        const phone = (labelled?.[1] || standalone?.[1] || '').trim();
+        const digits = phone.replace(/\D/g, '');
+        return {
+            ...(digits.length >= 9 && digits.length <= 15 ? { phone } : {}),
+            ...(email ? { email: email[0].replace(/\s/g, '') } : {})
+        };
+    }
     function parseCustomerPhotoText(rawText) {
         const passes = normalizeOcrText(rawText).split(/\n(?=\[[^\n]+\]\n)/);
         const results = [];
@@ -2620,33 +2632,52 @@
                 const header = lines[i].match(/^(?:koncov[yý]\s+z[aá]kazn[ií]k|[uú]daje\s+z[aá]kazn[ií]ka|z[aá]kazn[ií]k|prev[aá]dzkovate[lľ])\s*[:\-]?\s*(.*)$/i);
                 if (!header) continue;
                 const block = [header[1]];
-                for (let j = i + 1; j < Math.min(lines.length, i + 7); j++) {
-                    if (/^(?:mont[aá][žz]nik|servisn[yý]\s+technik|n[aá]vrat|sp[aä]ť|sk[eé]n|hist[oó]ria|nastavenia|d[aá]tum|z[aá]ruka|telefon|telef[oó]n|e-?mail|výrobn[ée] číslo|\[)/i.test(lines[j])) break;
+                for (let j = i + 1; j < Math.min(lines.length, i + 13); j++) {
+                    if (/^(?:mont[aá][žz]nik|mont[aá][žz]na\s+firma|in[sš]talat[eé]r|dod[aá]vate[lľ]|servis(?:n[yý]\s+technik|n[aá]\s+firma)?\b|technik\b|n[aá]vrat|sp[aä]ť|sk[eé]n|hist[oó]ria|nastavenia|d[aá]tum|z[aá]ruka|výrobn[ée] číslo|koncov[yý]\s+z[aá]kazn[ií]k|[uú]daje\s+z[aá]kazn[ií]ka|z[aá]kazn[ií]k|prev[aá]dzkovate[lľ]|\[)/i.test(lines[j])) break;
                     block.push(lines[j]);
                 }
-                const value = block.filter(Boolean).join(' ');
+                const contacts = parseCustomerPhotoContacts(block);
+                // Contact rows are not part of the postal address.
+                const value = block.map(line => {
+                    const contact = parseCustomerPhotoContacts([line]);
+                    return line.replace(/(?:^|[\s,;|])(?:telef[oó]n|telefon|tel\.?|mobil|phone|e[ -]?mail)\s*[:=]?.*$/i, '')
+                        .replace(contact.phone || /$^/, '').replace(/[^\s,;]*\s*@\s*[^,;]+/, '').trim();
+                }).filter(Boolean).join(' ').trim();
                 const address = value.match(/^(.*?)\b(\d{3}\s?\d{2})\b\s*[,;]?\s*(.+)$/);
-                if (!address) continue;
+                if (!address) { if (Object.keys(contacts).length) results.push(contacts); continue; }
                 const parts = address[1].replace(/[,;\s]+$/, '').split(/\s*[,;]\s*/).filter(Boolean);
-                if (parts.length < 2) continue;
+                if (parts.length < 2) { if (Object.keys(contacts).length) results.push(contacts); continue; }
                 let street = parts.pop();
                 if (/^\d+[a-z]?(?:\s*\/\s*\d+[a-z]?)?$/i.test(street) && parts.length >= 2) street = parts.pop() + ' ' + street;
                 const name = parts.join(' ').trim();
                 const city = address[3].replace(/[,;].*$/, '').trim();
                 const zip = address[2].replace(/\s/g, '').replace(/^(\d{3})(\d{2})$/, '$1 $2');
                 if (!name || name.length > 100 || /\d/.test(name) || !/\p{L}/u.test(name) ||
-                    !/\p{L}/u.test(street) || street.length > 120 || !city || city.length > 80 || /\d|@/.test(city)) continue;
-                results.push({ name, street, city: zip + ' ' + city });
+                    !/\p{L}/u.test(street) || street.length > 120 || !city || city.length > 80 || /\d|@/.test(city)) {
+                    if (Object.keys(contacts).length) results.push(contacts);
+                    continue;
+                }
+                results.push({ name, street, city: zip + ' ' + city, ...contacts });
             }
         }
-        // Keep OCR spellings intact. Conflicting readings need explicit selection.
+        // Missing data in one OCR pass must not hide a contact from another pass.
+        // Preserve differing readings for explicit review, without guessing digits.
         const unique = [...new Map(results.map(value => [JSON.stringify(value), value])).values()];
-        return { value: unique[0] || null, conflict: unique.length > 1, alternatives: unique.slice(1, 5) };
+        const value = {}, conflicts = [];
+        for (const key of ['name', 'street', 'city', 'phone', 'email']) {
+            const choices = [...new Set(unique.map(item => item[key]).filter(Boolean))];
+            if (choices.length) value[key] = choices[0];
+            if (choices.length > 1) conflicts.push(key);
+        }
+        return { value: Object.keys(value).length ? value : null, conflict: conflicts.length > 0,
+            conflicts, alternatives: unique };
     }
     const CUSTOMER_PHOTO_FIELDS = [
         ['name', 'inp-name', 'Meno a priezvisko'],
         ['street', 'inp-street', 'Ulica a číslo'],
-        ['city', 'inp-city', 'PSČ a mesto']
+        ['city', 'inp-city', 'PSČ a mesto'],
+        ['phone', 'inp-phone', 'Telefón'],
+        ['email', 'inp-email', 'E-mail']
     ];
     const FIELD_LABELS = {
         manufacturer: '(?:MANUFACTURER|MANUFACTURED BY|HERSTELLER|VYROBCA|VYROBCE|ZNACKA|BRAND|MARQUE)',
@@ -3888,7 +3919,7 @@
         container.hidden = !parsed.value && !scanState.customerImport;
         if (container.hidden) return;
         const heading = document.createElement('p');
-        heading.textContent = parsed.conflict ? 'Zákazník – rozdielne čítania, skontrolujte podľa fotografie.' : 'Zákazník – skontrolujte meno a adresu podľa fotografie.';
+        heading.textContent = parsed.conflict ? 'Zákazník – rozdielne čítania, skontrolujte podľa fotografie.' : 'Zákazník – skontrolujte meno, adresu a kontakty podľa fotografie.';
         container.append(heading);
         for (const [key, id, label] of CUSTOMER_PHOTO_FIELDS) {
             const value = parsed.value?.[key] || '', current = byId(id).value;
@@ -3897,7 +3928,7 @@
             const check = document.createElement('input'); check.type = 'checkbox'; check.id = 'scan-use-customer-' + key;
             check.checked = !!value && !parsed.conflict && (!current || current === value);
             header.append(check, document.createTextNode(' ' + label)); row.append(header);
-            const input = document.createElement('input'); input.type = 'text'; input.id = 'scan-value-customer-' + key;
+            const input = document.createElement('input'); input.type = key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'; input.id = 'scan-value-customer-' + key;
             input.value = value; input.maxLength = 150; input.setAttribute('aria-label', label);
             input.placeholder = 'Doplňte podľa fotografie';
             input.addEventListener('input', () => { check.checked = !!input.value.trim(); });
