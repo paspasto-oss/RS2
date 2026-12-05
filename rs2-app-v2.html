@@ -674,6 +674,7 @@
             <select id="inp-payment-account" onchange="render()">
                 <option value="SK5875000000004034450550">Účet 1 – SK58 7500 0000 0040 3445 0550</option>
                 <option value="SK1309000000000425320325">Účet 2 – SK13 0900 0000 0004 2532 0325</option>
+                <option value="SK6709000000005178463398">Účet 3 – SK67 0900 0000 0051 7846 3398</option>
             </select>
         </div>
 
@@ -1552,7 +1553,7 @@
                 ['flow','flow'],['leak-check','leakCheck']
             ]) set('inp-' + id, measurements[key]);
             for (const [id, key] of [['flue-type','type'],['flue-state','state'],['flue-outlet','outlet'],['flue-note','note']]) set('inp-' + id, flue[key]);
-            set('inp-payment-account', result.paymentAccount === 'SK1309000000000425320325' ? result.paymentAccount : 'SK5875000000004034450550');
+            set('inp-payment-account', selectedPaymentIban(result.paymentAccount || ''));
             set('inp-price', result.price); document.getElementById('inp-vat-payer').checked = !!result.vat;
             set('inp-location-note', result.locationNote);
             if (mode === 'new') {
@@ -2158,9 +2159,9 @@
     }
 };
 
-    function selectedPaymentIban() {
-        const selected = document.getElementById('inp-payment-account').value;
-        return selected === 'SK1309000000000425320325' ? selected : 'SK5875000000004034450550';
+    function selectedPaymentIban(value) {
+        const selected = value ?? document.getElementById('inp-payment-account').value;
+        return ['SK1309000000000425320325', 'SK6709000000005178463398'].includes(selected) ? selected : 'SK5875000000004034450550';
     }
 
     function initQR() {
