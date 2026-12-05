@@ -884,6 +884,20 @@
 </div>
 
 <!-- Firebase Modular SDK -->
+<script>
+    function reportOutputName(name, company, number) {
+        const surname = (name || '').split(',')[0].trim().split(/\s+/).pop();
+        const clean = value => String(value || '').trim().replace(/[<>:"/\\|?*\x00-\x1f]+/g, '-').replace(/[. ]+$/g, '');
+        return [clean(surname || company), clean(number)].filter(Boolean).join('_') || 'RS2';
+    }
+    function currentOutputName() {
+        const value = id => document.getElementById(id).value;
+        return reportOutputName(value('inp-name'), value('inp-company'), value('inp-no'));
+    }
+    const originalReportTitle = document.title;
+    window.addEventListener('beforeprint', () => { document.title = currentOutputName(); });
+    window.addEventListener('afterprint', () => { document.title = originalReportTitle; });
+</script>
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -1163,7 +1177,7 @@
             info.style.minWidth = '0';
 
             const title = document.createElement('strong');
-            title.textContent = item.reportNo || item.id || 'Revízia';
+            title.textContent = reportOutputName(item.customer?.name, item.customer?.company, item.reportNo || item.id);
 
             const customer = document.createElement('div');
             const customerName = item.customer?.name || item.customer?.company || 'Bez mena';
@@ -2049,14 +2063,22 @@
 
     async function shareAsPDF() {
         const reportNo = document.getElementById('inp-no').value;
-        const filename = `RS2_Revizia_${reportNo.replace(/\//g, '-')}.pdf`;
+        const filename = currentOutputName() + '.pdf';
         try {
             const pdfBlob = await buildSharePdfBlob();
             const file = new File([pdfBlob], filename, { type: 'application/pdf' });
             if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
                 await navigator.share({ files: [file], title: 'RS2 Revízna správa', text: `Revízna správa č. ${reportNo}` });
             }
-            else window.open(URL.createObjectURL(pdfBlob));
+            else {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(pdfBlob);
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+            }
         } catch (err) {
             console.error(err);
             alert("Chyba PDF.");
