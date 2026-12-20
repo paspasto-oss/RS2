@@ -1,0 +1,44 @@
+/* RS2 v režime Spektra (html.in-spektra): formulár, tlačidlá a dialógy v štýle Spektra Servis,
+   vo svetlom aj tmavom vzhľade (html[data-theme]). Upravuje iba ovládanie (.controls, dialógy, plávajúce tlačidlo).
+   Náhľad revíznej správy (.report-page) a PDF ostávajú svetlé a bez zmeny. */
+@media screen{
+html.in-spektra{--bg-color:var(--sp-bg)}
+html.in-spektra body{background:var(--sp-bg)}
+html.in-spektra .controls{font-family:var(--sp-font);color:var(--sp-ink);background:var(--sp-paper);border:1px solid var(--sp-line);border-radius:13px;box-shadow:none}
+html.in-spektra .controls :is(label,small,p,summary,h2,h3,span:not([class*="status"])){color:inherit}
+html.in-spektra .controls label{color:var(--sp-muted);font-weight:600}
+html.in-spektra .controls :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:var(--sp-paper);border:1px solid var(--sp-field);border-radius:8px;color:var(--sp-ink)}
+html.in-spektra .controls .section-title{color:var(--sp-accent-text);letter-spacing:1.2px;font-weight:750;border-color:var(--sp-line)}
+html.in-spektra :is(.controls,#label-scan-modal,#archive-modal) button{text-transform:none;letter-spacing:0;border-radius:10px;font-weight:650}
+/* Hlavná akcia červená, ostatné ako sekundárne tlačidlá v Spektre. */
+html.in-spektra .controls :is(.btn-print,.btn-archive-save){background:var(--sp-red);color:#fff;border:1px solid var(--sp-red)}
+html.in-spektra .controls :is(.btn-preview,.btn-share,.btn-new,.btn-archive-view){background:var(--sp-paper);color:var(--sp-ink);border:1px solid var(--sp-btn-line)}
+html.in-spektra .controls :is(.btn-preview,.btn-share,.btn-new,.btn-archive-view):hover{background:var(--sp-hover)}
+html.in-spektra .controls .btn-reset-counter{background:var(--sp-red-soft);color:var(--sp-accent-text);border:1px solid var(--sp-btn-line)}
+html.in-spektra .controls button:not([class]),html.in-spektra .controls #shared-contacts-login button{background:var(--sp-paper);color:var(--sp-ink);border:1px solid var(--sp-btn-line);padding:10px 14px;min-height:42px}
+html.in-spektra .controls #shared-contacts-login{background:var(--sp-paper-2)!important;border:1px solid var(--sp-line)}
+html.in-spektra .controls .cloud-status{background:var(--sp-paper-2);color:var(--sp-muted);font-weight:600}
+html.in-spektra #floating-edit-btn{background:var(--sp-selected-bg);color:var(--sp-selected-fg);border-radius:999px}
+html.in-spektra .label-scan-card,html.in-spektra #archive-modal>div{background:var(--sp-paper);color:var(--sp-ink);border-radius:16px}
+html.in-spektra .label-scan-head{background:var(--sp-paper);color:var(--sp-ink);border-bottom:1px solid var(--sp-line);border-left:4px solid var(--sp-red)}
+html.in-spektra .label-scan-head p,html.in-spektra .label-scan-card label{color:var(--sp-muted)}
+html.in-spektra .label-scan-card :is(input,select,textarea){background:var(--sp-paper);color:var(--sp-ink);border:1px solid var(--sp-field)}
+html.in-spektra .label-scan-card .btn-label-camera{background:var(--sp-red);color:#fff}
+html.in-spektra .label-scan-card :is(.btn-label-skip,.btn-label-rescan){background:var(--sp-paper);color:var(--sp-ink);border:1px solid var(--sp-btn-line)}
+html.in-spektra .label-scan-tip{background:var(--sp-paper-2);border-color:var(--sp-line);color:var(--sp-muted)}
+/* Zjednotenie s ostatnými agendami: popisy polí bežným písmom, bez čiernych tlačidiel a farebných blokov. */
+html.in-spektra .controls label{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;color:var(--sp-muted)}
+html.in-spektra .controls .section-title{font-size:11px;margin-top:22px}
+html.in-spektra .controls :is(input:not([type=checkbox]):not([type=radio]),select){min-height:44px}
+html.in-spektra .controls :is(.btn-label-rescan,.document-photo-select){background:var(--sp-paper);color:var(--sp-ink);border:1px solid var(--sp-btn-line)}
+html.in-spektra .controls :is(.btn-label-rescan,.document-photo-select):hover{background:var(--sp-hover)}
+html.in-spektra .controls .device-scan-panel,html.in-spektra .controls .form-group[style*="background"]{background:var(--sp-paper-2)!important;border:1px solid var(--sp-line);border-radius:10px;padding:12px}
+html.in-spektra .controls .device-scan-status,html.in-spektra .controls .scan-help{color:var(--sp-muted)}
+html.in-spektra .btn-modal{border-radius:10px;font-weight:650;font-size:15px;padding:14px}
+html.in-spektra .controls .btn-group{gap:8px}
+/* Tmavý vzhľad: bloky s vlastnou (inline) svetlou farbou vo formulári a dialógoch. */
+html.in-spektra[data-theme="dark"] :is(.controls,.label-scan-card) [style*="background"]:not(img):not(canvas){background:var(--sp-paper-2)!important;color:var(--sp-ink)!important;border-color:var(--sp-line)!important}
+html.in-spektra[data-theme="dark"] :is(.controls,.label-scan-card) :is(label,summary,.scan-help,small){color:var(--sp-muted)!important}
+/* Správa je dokument: v tmavom režime ostáva biela s čiernym textom. */
+html.in-spektra[data-theme="dark"] .report-page{color-scheme:light}
+}
