@@ -1,0 +1,24 @@
+/* RS2 v režime Spektra (html.in-spektra): formulár, tlačidlá a dialógy v štýle Spektra Servis.
+   Upravuje iba ovládanie (.controls, dialógy, plávajúce tlačidlo). Náhľad revíznej správy (.report-page)
+   a PDF ostávajú bez zmeny. */
+html.in-spektra{--bg-color:#f3f6f8}
+html.in-spektra body{background:#f3f6f8}
+html.in-spektra .controls{font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#173247;background:#fff;border:1px solid #dce5ed;border-radius:13px;box-shadow:none}
+html.in-spektra .controls label{color:#46576a;font-weight:600}
+html.in-spektra .controls :is(input,select,textarea){border:1px solid #cfd9e2;border-radius:8px;color:#173247}
+html.in-spektra .controls .section-title{color:#c20000;letter-spacing:1.2px;font-weight:750;border-color:#dce5ed}
+html.in-spektra :is(.controls,#label-scan-modal,#archive-modal) button{text-transform:none;letter-spacing:0;border-radius:10px;font-weight:650}
+/* Hlavná akcia červená, ostatné biele so sivým okrajom – ako v Spektra Servis. */
+html.in-spektra .controls :is(.btn-print,.btn-archive-save){background:#c20000;color:#fff;border:1px solid #c20000}
+html.in-spektra .controls :is(.btn-preview,.btn-share,.btn-new,.btn-archive-view){background:#fff;color:#173247;border:1px solid #dce1e7}
+html.in-spektra .controls :is(.btn-preview,.btn-share,.btn-new,.btn-archive-view):hover{background:#f6f8fa}
+html.in-spektra .controls .cloud-status{background:#f6f8fa;color:#607183;font-weight:600}
+html.in-spektra #floating-edit-btn{background:#173247;border-radius:999px}
+html.in-spektra .label-scan-card{border-radius:16px}
+html.in-spektra .label-scan-head{background:#fff;color:#173247;border-bottom:1px solid #dce5ed;border-left:4px solid #c20000}
+html.in-spektra .label-scan-head p{color:#607183}
+html.in-spektra .label-scan-card :is(.btn-label-camera){background:#c20000;color:#fff}
+html.in-spektra .label-scan-card :is(.btn-label-skip,.btn-label-rescan){background:#fff;color:#173247;border:1px solid #dce1e7}
+html.in-spektra .label-scan-tip{background:#f6f8fa;border-color:#dce5ed;color:#46576a}
+html.in-spektra .controls button:not([class]),html.in-spektra .controls #shared-contacts-login button{background:#fff;color:#173247;border:1px solid #dce1e7;padding:10px 14px;min-height:42px}
+html.in-spektra .controls #shared-contacts-login{background:#f6f8fa!important;border:1px solid #dce5ed}
