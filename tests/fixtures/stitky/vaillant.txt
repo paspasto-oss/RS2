@@ -1,0 +1,30 @@
+Vaillant
+Vaillant GmbH
+Berghauser Str. 40, 42859 Remscheid, Germany
+Serial-No.
+21252100100216351610005015N3
+INT
+Heat pump / Тепловой насос / тепловий насос
+Type
+aroTHERM VWL 105/5 AS
+Countries definition
+AL BA HR KO MK ME PL RO RU RS SK UA CZ HU
+IP 15 B
+3~/N/PE 400V 50Hz
+P max / макс
+7,60
+kW / кВт
+I max / макс
+13,50
+A / A
+R410A
+4,15 (41,5) MPa (bar) / МПа (бар)
+2088 GWP / ГВП
+3,60 kg / кг
+7,52 t CO2
+COP
+A2/W35 3,87 / 8,20 kW / кВт
+A7/W35 4,57 / 9,70 kW / кВт
+EER
+A35/W18 3,28 / 12,78 kW / кВт
+21252100100216351610005015N3

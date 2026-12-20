@@ -38,9 +38,11 @@
   // The service address is intentionally kept whole; do not guess a city split.
   set('inp-street',j.address||c.address);set('inp-city','');
   const scenario={gas:'plyn',heatpump:'tc',stove:'sporak',gasline:'rozvod',pellet:'pellet'}[d?.type];
-  if(scenario){set('inp-scenario',scenario);window.changeScenario?.();}
-  set('inp-dev',d?.model);set('inp-manuf',d?.manufacturer);set('inp-sn',d?.serial);
+  if(scenario){set('inp-scenario',scenario);(window.pickScenario||window.changeScenario)?.();}
+  set('inp-dev',d?.model);set('inp-manuf',d?.manufacturer);set('inp-sn',d?.serial);if(d?.location)set('inp-device-location',d.location);
   set('inp-location-note',[j.number,j.title,j.issue].filter(Boolean).join('\n'));
+  // Dátum výkonu = termín zákazky (miestny dátum), ak je platný.
+  const start=j.start?new Date(j.start):null;if(start&&!isNaN(start))set('inp-date',start.getFullYear()+'-'+String(start.getMonth()+1).padStart(2,'0')+'-'+String(start.getDate()).padStart(2,'0'));
   window.render();document.getElementById('inp-name').dispatchEvent(new Event('input',{bubbles:true}));
   window.selectSharedCustomer?.({...c,directoryAddress:c.address||''});
   return {prefilled:true};

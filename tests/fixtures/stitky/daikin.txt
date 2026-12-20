@@ -1,0 +1,22 @@
+DAIKIN INDUSTRIES CZECH REPUBLIC s.r.o.
+U Nove Hospody 1/1155, 30100 Plzen Skvrnany, Czech Republic
+ERGA06EAV3A
+MFG. NO. : J503997
+PS HIGH:
+MFG. DATE : 2026.02
+4.6 MPa
+PS LOW:
+58.5 kg
+3.07 MPa
+MADE IN: CZECH REP.
+IPX4
+50 Hz
+220-240V~
+15.9 A
+16 A
+R32
+GWP: 675
+tCO2eq: 1.01
+1.5 kg
+Contains fluorinated greenhouse gases
+3P646290-6H
