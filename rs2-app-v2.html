@@ -100,6 +100,7 @@
 
         /* Rýchle výbery a kontroly jedným ťuknutím */
         .quick-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .quick-select { width: 100%; margin-top: 6px; min-height: 40px; padding: 8px 10px; border: 1px solid var(--sp-field, #cfd9e2); border-radius: 8px; background: var(--sp-paper-2, #f6f8fa); color: var(--sp-ink, #173247); font-size: 14px; }
         .quick-pick { border: 1px solid var(--sp-btn-line, #d5dde7); background: var(--sp-paper-2, #f3f6fb); color: var(--sp-ink, #173247); border-radius: 999px; padding: 5px 10px; min-height: 34px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
         .quick-pick.is-active { background: var(--sp-selected-bg, #173247); color: var(--sp-selected-fg, #fff); border-color: transparent; }
         .checks-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 10px; }
@@ -5083,14 +5084,17 @@
                 field.addEventListener('input', () => renderQuickPicks());
             }
             if (box.dataset.scenario !== scenario) {
+                // Rýchly výber ako rozbaľovací zoznam – zaberá jeden riadok namiesto stĺpca tlačidiel.
                 box.dataset.scenario = scenario; box.replaceChildren();
-                for (const option of options) {
-                    const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'quick-pick'; chip.textContent = option;
-                    chip.onclick = () => setQuickValue(id, field.value === option ? '' : option);
-                    box.append(chip);
-                }
+                const select = document.createElement('select'); select.className = 'quick-select';
+                select.setAttribute('aria-label', 'Rýchly výber: ' + (holder.querySelector('label')?.textContent || id));
+                const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Rýchly výber…'; select.append(placeholder);
+                for (const option of options) { const o = document.createElement('option'); o.value = option; o.textContent = option; select.append(o); }
+                select.onchange = () => { if (select.value) setQuickValue(id, select.value); };
+                box.append(select);
             }
-            box.querySelectorAll('.quick-pick').forEach(chip => chip.classList.toggle('is-active', chip.textContent === field.value));
+            const select = box.querySelector('.quick-select');
+            if (select) select.value = Array.from(select.options).some(o => o.value && o.value === field.value) ? field.value : '';
         }
     }
     function applyCategoryDefaults(previousScenario) {
