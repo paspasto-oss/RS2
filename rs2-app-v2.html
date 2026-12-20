@@ -237,6 +237,23 @@
         .report-page.density-relaxed .data-table td { padding: 4px 5px; }
         .report-page.density-relaxed .section-header { font-size: 9.7px; margin-top: 6px; }
 
+        /* Veľa riadkov (napr. peletový kotol): najhustejšie rozloženie, aby sa podpisy zmestili na stranu 1. */
+        .report-page.density-xtight { padding-top: 6mm; padding-bottom: 5mm; }
+        .report-page.density-xtight .header { margin-bottom: 7px; padding-bottom: 4px; }
+        .report-page.density-xtight .info-grid { margin-bottom: 4px; }
+        .report-page.density-xtight .box { padding: 4px 6px; }
+        .report-page.density-xtight .row-item { font-size: 8.4px; margin-bottom: 1px; }
+        .report-page.density-xtight .data-table { font-size: 7.9px; line-height: 1.08; margin-top: 2px; }
+        .report-page.density-xtight .data-table th,
+        .report-page.density-xtight .data-table td { padding: 1.5px 4px; }
+        .report-page.density-xtight .section-header { font-size: 8.3px; margin-top: 3px; padding: 2px 6px; }
+        .report-page.density-xtight .section-2-container { height: 88px; }
+        .report-page.density-xtight .section-2-container.no-photo { min-height: 0; }
+        .report-page.density-xtight .vtz-box { font-size: 8px; padding: 3px 6px; }
+        .report-page.density-xtight #out-location-note { min-height: 0 !important; padding: 3px 5px !important; font-size: 8.6px !important; }
+        .report-page.density-xtight .conclusion-text { font-size: 8.8px; line-height: 1.22; margin-top: 2px; }
+        .report-page.density-xtight .status-box { margin: 2mm 0 2mm; padding: 4px 7px; }
+
         .report-page .section-2-container { height: 104px; margin-top: 3px; gap: 8px; }
         .report-page .vtz-box { padding: 5px 6px; font-size: 8.8px; }
         .report-page .vtz-row { padding: 1px 0; gap: 8px; }
@@ -2340,8 +2357,10 @@
 
         const data = currentScenarioData();
         const rows = (data.rows?.length || 0) + (data.extraRows?.length || 0);
-        page.classList.remove('density-tight','density-normal','density-relaxed');
-        page.classList.add(rows >= 19 ? 'density-tight' : rows >= 14 ? 'density-normal' : 'density-relaxed');
+        const densities = ['density-relaxed', 'density-normal', 'density-tight', 'density-xtight'];
+        let level = rows >= 19 ? 2 : rows >= 14 ? 1 : 0;
+        page.classList.remove(...densities);
+        page.classList.add(densities[level]);
 
         const photo = document.getElementById('device-photo-preview');
         const section2 = page.querySelector('.section-2-container');
@@ -2350,6 +2369,13 @@
             const hasPhoto = !!src && photo.style.display !== 'none';
             section2.classList.toggle('no-photo', !hasPhoto || isSplitHeatPump());
         }
+        // Ak sa obsah aj tak nezmestí na A4 (podpisy by boli odrezané), zhustíme rozloženie o stupeň.
+        // Výška sa meria bez ohľadu na zmenšenie náhľadu (transform nemení scrollHeight).
+        while (level < densities.length - 1 && page.scrollHeight > page.clientHeight + 1) {
+            page.classList.remove(densities[level]);
+            page.classList.add(densities[++level]);
+        }
+        page.classList.toggle('report-overflow', page.scrollHeight > page.clientHeight + 1);
     }
 
     function render() {
@@ -2471,6 +2497,8 @@
         }
         document.getElementById('out-pay-amount').textContent = total.toFixed(2).replace('.', ',') + " €";
         document.getElementById('out-pay-vs').textContent = vs || "—";
+        // Hustotu strany 1 určíme až s finálnym textom záveru a poznámok.
+        syncReportLayout();
     }
 
     async function waitForPdfLibraries() {
