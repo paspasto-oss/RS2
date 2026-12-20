@@ -8,8 +8,8 @@
     <title>RS2 - Spektra Install</title>
     
     <!-- FAVICON / IKONA PRE PLOCHU MOBILU (RS2) -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23D60000'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-family='Arial, sans-serif' font-weight='900' font-size='40' fill='white'%3ERS2%3C/text%3E%3C/svg%3E">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23D60000'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-family='Arial, sans-serif' font-weight='900' font-size='40' fill='white'%3ERS2%3C/text%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctitle%3ESpektra Install%3C/title%3E%3Crect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23c20000%22/%3E%3Cpath d=%22M16 73 H61 A9.5 9.5 0 0 0 61 54 H27 A9 9 0 0 1 27 36 H74 A8 8 0 0 1 82 44 V73%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2282%22 cy=%2224%22 r=%224.9%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctitle%3ESpektra Install%3C/title%3E%3Crect width=%22100%22 height=%22100%22 fill=%22%23c20000%22/%3E%3Cg transform=%22translate%289 9%29 scale%28.82%29%22%3E%3Cpath d=%22M16 73 H61 A9.5 9.5 0 0 0 61 54 H27 A9 9 0 0 1 27 36 H74 A8 8 0 0 1 82 44 V73%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2282%22 cy=%2224%22 r=%224.9%22 fill=%22%23fff%22/%3E%3C/g%3E%3C/svg%3E">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -99,6 +99,10 @@
         .header { border-bottom: 2px solid var(--primary); padding-bottom: 8px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: flex-end; }
         .brand h1 { color: var(--black); margin: 0; font-size: 22px; font-weight: 900; }
         .brand h1 span { color: var(--primary); }
+        .brand-lockup { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+        .brand-mark { width: 40px; height: 40px; flex: 0 0 auto; display: block; }
+        .brand h1 { letter-spacing: 1.2px; color: #173247; }
+        .brand-tag { font-size: 7px; font-weight: 700; letter-spacing: 2.6px; color: #173247; margin-top: 2px; }
         .brand .sub { font-size: 8px; color: #444; margin-top: 2px; line-height: 1.3; }
         .report-meta { text-align: right; max-width: 65%; }
         
@@ -849,7 +853,7 @@
             <div class="a4-page report-page">
                 <div class="header">
                     <div class="brand">
-                        <h1>SPEKTRA <span>INSTALL</span></h1>
+                        <div class="brand-lockup"><img class="brand-mark" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctitle%3ESpektra Install%3C/title%3E%3Crect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23c20000%22/%3E%3Cpath d=%22M16 73 H61 A9.5 9.5 0 0 0 61 54 H27 A9 9 0 0 1 27 36 H74 A8 8 0 0 1 82 44 V73%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2282%22 cy=%2224%22 r=%224.9%22 fill=%22%23fff%22/%3E%3C/svg%3E" alt=""><div><h1>SPEKTRA <span>i</span>NSTALL</h1><div class="brand-tag">HVAC SOLUTIONS</div></div></div>
                         <div class="sub">Hollého 210, 015 01 Rajec | IČO: 53690036 | IČ DPH: SK2121453268<br><span id="out-company-auth">Oprávnenie: 077/2/2021-PZ-S,O (OU,R,M)-Bd,f,g,h</span></div>
                     </div>
                     <div class="report-meta">
@@ -936,7 +940,7 @@
 
             <!-- STRANA 2: PLATBA -->
             <div class="a4-page">
-                <div class="header"><div class="brand"><h1>SPEKTRA <span>INSTALL</span></h1></div></div>
+                <div class="header"><div class="brand"><div class="brand-lockup"><img class="brand-mark" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctitle%3ESpektra Install%3C/title%3E%3Crect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23c20000%22/%3E%3Cpath d=%22M16 73 H61 A9.5 9.5 0 0 0 61 54 H27 A9 9 0 0 1 27 36 H74 A8 8 0 0 1 82 44 V73%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2282%22 cy=%2224%22 r=%224.9%22 fill=%22%23fff%22/%3E%3C/svg%3E" alt=""><div><h1>SPEKTRA <span>i</span>NSTALL</h1><div class="brand-tag">HVAC SOLUTIONS</div></div></div></div></div>
                 <div class="qr-page-content">
                     <div class="split-labels" id="split-labels" hidden>
                         <figure id="outdoor-label-figure" hidden><img id="outdoor-label-print" alt="Štítok vonkajšej jednotky"><figcaption>Vonkajšia jednotka</figcaption></figure>
