@@ -4201,6 +4201,23 @@
     function parsePastedLabelText() {
         if (scanState.busy) return;
         lastLabelOcrText = byId('label-raw-text').value;
+        // Text z Čítačky štítkov (Claude) má pevný tvar „Názov: hodnota“ – prevezme sa presne tak, ako ho technik skontroloval.
+        if (/^\s*Spektra štítok \(Claude\)/i.test(lastLabelOcrText)) {
+            const map = { 'výrobca': 'manufacturer', 'model': 'model', 'výrobné číslo': 'serial', 'rok výroby': 'year', 'menovitý výkon': 'power', 'palivo': 'fuel', 'chladivo': 'fuel', 'náplň chladiva': 'charge' };
+            scanState.candidates = [];
+            for (const line of lastLabelOcrText.split('\n')) {
+                const m = line.match(/^\s*([^:]{3,30}):\s*(.{1,100})$/);
+                const field = m && map[m[1].trim().toLowerCase()];
+                if (!field) continue;
+                let value = cleanValue(m[2]);
+                if (field === 'power' || field === 'charge') value = validField(field, value) || '';
+                if (field === 'year') value = validField('year', value) || '';
+                if (value && !/[<>\u0000-\u001f]/.test(value)) scanState.candidates.push({ field, value, strength: 130, evidence: 'Čítačka štítkov (Claude) – skontrolované technikom', pass: 'claude', confidence: 95 });
+            }
+            scanState.log = ['Údaje z Čítačky štítkov (Claude).']; showLabelResults(false);
+            LABEL_FIELDS.forEach(([key]) => { const use = byId('scan-use-' + key), value = byId('scan-value-' + key)?.value; if (use && value) use.checked = true; });
+            return;
+        }
         scanState.candidates = parseLabelCandidates(lastLabelOcrText, 'vložený text', 85);
         scanState.log = ['Vyhľadanie označení v ručne vloženom texte.']; showLabelResults(false);
     }
