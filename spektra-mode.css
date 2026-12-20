@@ -26,6 +26,16 @@ html.in-spektra .label-scan-card :is(input,select,textarea){background:var(--sp-
 html.in-spektra .label-scan-card .btn-label-camera{background:var(--sp-red);color:#fff}
 html.in-spektra .label-scan-card :is(.btn-label-skip,.btn-label-rescan){background:var(--sp-paper);color:var(--sp-ink);border:1px solid var(--sp-btn-line)}
 html.in-spektra .label-scan-tip{background:var(--sp-paper-2);border-color:var(--sp-line);color:var(--sp-muted)}
+/* Zjednotenie s ostatnými agendami: popisy polí bežným písmom, bez čiernych tlačidiel a farebných blokov. */
+html.in-spektra .controls label{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;color:var(--sp-muted)}
+html.in-spektra .controls .section-title{font-size:11px;margin-top:22px}
+html.in-spektra .controls :is(input:not([type=checkbox]):not([type=radio]),select){min-height:44px}
+html.in-spektra .controls :is(.btn-label-rescan,.document-photo-select){background:var(--sp-paper);color:var(--sp-ink);border:1px solid var(--sp-btn-line)}
+html.in-spektra .controls :is(.btn-label-rescan,.document-photo-select):hover{background:var(--sp-hover)}
+html.in-spektra .controls .device-scan-panel,html.in-spektra .controls .form-group[style*="background"]{background:var(--sp-paper-2)!important;border:1px solid var(--sp-line);border-radius:10px;padding:12px}
+html.in-spektra .controls .device-scan-status,html.in-spektra .controls .scan-help{color:var(--sp-muted)}
+html.in-spektra .btn-modal{border-radius:10px;font-weight:650;font-size:15px;padding:14px}
+html.in-spektra .controls .btn-group{gap:8px}
 /* Tmavý vzhľad: bloky s vlastnou (inline) svetlou farbou vo formulári a dialógoch. */
 html.in-spektra[data-theme="dark"] :is(.controls,.label-scan-card) [style*="background"]:not(img):not(canvas){background:var(--sp-paper-2)!important;color:var(--sp-ink)!important;border-color:var(--sp-line)!important}
 html.in-spektra[data-theme="dark"] :is(.controls,.label-scan-card) :is(label,summary,.scan-help,small){color:var(--sp-muted)!important}
