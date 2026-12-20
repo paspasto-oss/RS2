@@ -1,0 +1,15 @@
+IMMERGAS
+IMMERGAS S.p.A via Cisa Ligure 95,
+42041 Brescello RE - ITALY
+Cod.Md. 3.025778
+Md. VICTRIX EXA 28 1 ErP
+Sr N° 9038708 CHK 4 Cod. PIN 0051CQ4576
+Type C13-C13x-C33-C33x-C43-C43x-C53-C63-C83-C93-C93x B23p-B33
+Qnw/Qn min 5,7 Qnw/Qn max 28,4/24,2 kW Pn min 5,5 Pn max 27,7/23,7 kW
+PMS 3 bar PMW 10 bar D 13,4 l/min TM 90°C
+230 V ~ 50 Hz / 76 W
+NOx Class 5 IPX5D
+NG 2H (G20 - 20 mbar)
+CONDENSING
+Temp. Esercizio +5 / +50 °C
+CE 0476 '17

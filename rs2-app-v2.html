@@ -1205,6 +1205,7 @@
 
     window.saveToCloudArchive = async () => {
         if (saveBusy) return;
+        try { window.learnDeviceFromForm?.(); } catch (_) {}
         if (!user) return alert("Počkajte na pripojenie k cloudu.");
         const scenarioDataForRender = currentScenarioData();
         applyScenarioVisibility(scenarioDataForRender);
@@ -2655,7 +2656,8 @@
         ['serial', 'inp-sn', 'Výrobné číslo / S/N'],
         ['year', 'inp-year', 'Rok výroby'],
         ['power', 'inp-power', 'Menovitý výkon (kW)'],
-        ['fuel', 'inp-fuel', 'Palivo / chladivo']
+        ['fuel', 'inp-fuel', 'Palivo / chladivo'],
+        ['charge', 'inp-refrigerant-charge', 'Náplň chladiva (kg)']
     ];
     const scanState = { image: null, crop: null, drag: null, busy: false, token: 0,
         worker: null, workerPromise: null, stop: null, candidates: [], results: {}, log: [],
@@ -2747,12 +2749,13 @@
     const FIELD_LABELS = {
         manufacturer: '(?:MANUFACTURER|MANUFACTURED BY|HERSTELLER|VYROBCA|VYROBCE|ZNACKA|BRAND|MARQUE)',
         model: '(?:MODEL(?:LO|LE|L)?|MOD[ÈE]LE|TYP(?:E|EN)?|NAZOV(?: ZARIADENIA)?|ZARIADENIE|DEVICE(?: NAME)?|PRODUCT NAME|BEZEICHNUNG)',
-        serial: '(?:S?ERIAL(?:[ -]*(?:NUMMER|NUMBER|NO\\.?|NR\\.?))?|SERIEN(?:[ -]*(?:NUMMER|NR\\.?|NO\\.?))|SER\\.?[ -]*(?:NO\\.?|NR\\.?)|S\\s*[/\\\\-]\\s*N|S\\.?N\\.?|VYROBN[EYI](?:[ -]*(?:CISLO|C\\.?))|VYR\\.?\\s*(?:CISLO|C\\.?)|V\\.?\\s*C\\.?|FABR(?:IKATIONS)?\\.?[ -]*(?:NR\\.?|NO\\.?|NUMMER)|FABRICATION[ -]*(?:NO\\.?|NUMBER)|HERSTELL(?:UNGS)?NUMMER|MFG\\.?\\s*(?:NO\\.?|NR\\.?|NUMBER)|MATRICOLA|SER[ -]*NO\\.?)',
+        serial: '(?:S?ERIAL(?:[ -]*(?:NUMMER|NUMBER|NO\\.?|NR\\.?))?|SERIEN(?:[ -]*(?:NUMMER|NR\\.?|NO\\.?))|SER\\.?[ -]*(?:NO\\.?|NR\\.?)|S\\s*[/\\\\-]\\s*N|S\\.?N\\.?|VYROBN[EYI](?:[ -]*(?:CISLO|C\\.?))|VYR\\.?\\s*(?:CISLO|C\\.?)|V\\.?\\s*C\\.?|FABR(?:IKATIONS)?\\.?[ -]*(?:NR\\.?|NO\\.?|NUMMER)|FABRICATION[ -]*(?:NO\\.?|NUMBER)|HERSTELL(?:UNGS)?NUMMER|[MN]FG\\.?\\s*(?:NO\\.?|NR\\.?|NUMBER)|MATRICOLA|SER[ -]*NO\\.?|SR\\.?\\s*N(?:[°º]|O\\.?|R\\.?)?(?=\\s*\\d))',
         year: '(?:ROK(?: VYROBY)?|YEAR(?: OF MANUFACTURE)?|BAUJAHR|VYROBENE|DATUM VYROBY|MFG\\.?\\s*DATE|MANUFACTURED(?: DATE)?)',
         power: '(?:MENOVIT[YI] VYKON|VYKON|NOMINAL (?:HEAT(?:ING)? )?OUTPUT|RATED HEATING CAPACITY|HEATING CAPACITY|HEAT OUTPUT|WARMELEISTUNG|NENNWARMELEISTUNG|P\\s*NOM)',
-        fuel: '(?:REFRIGERANT|CHLADIVO|KALTEMITTEL|FUEL|PALIVO|GAS TYPE)'
+        fuel: '(?:REFRIGERANT|CHLADIVO|KALTEMITTEL|FUEL|PALIVO|GAS TYPE)',
+        charge: '(?:REFRIGERANT CHARGE|FACTORY CHARGE|CHARGE|NAPLN(?: CHLADIVA)?|FULLMENGE)'
     };
-    const OTHER_LABEL = '(?:SERVICE REF\\.?|FACTORY CODE|POWER SUPPLY|RATED (?:INPUT|VOLTAGE|CURRENT|CAPACITY)|BACKUP HEATER|CONTROL BOARD|AIR TO WATER|PS HIGH|PS LOW|GWP|MFG\\.?\\s*DATE|ART(?:ICLE)?\\.?[ -]*(?:NO|NR)|PRODUCT CODE|PART[ -]*(?:NO|NUMBER)|P\\s*/\\s*N|EAN|GTIN|VOLTAGE|FREQUENCY|POWER INPUT|INPUT|MAX\\.?|COUNTRY|MADE IN|IP\\s*\\d|CE\\b|PRESSURE|NET WEIGHT|WEIGHT|HERTZ|COOLING CAPACITY|DATE)';
+    const OTHER_LABEL = '(?:SERVICE REF\\.?|FACTORY CODE|POWER SUPPLY|RATED (?:INPUT|VOLTAGE|CURRENT|CAPACITY)|BACKUP HEATER|CONTROL BOARD|AIR TO WATER|PS HIGH|PS LOW|GWP|MFG\\.?\\s*DATE|ART(?:ICLE)?\\.?[ -]*(?:NO|NR)|PRODUCT CODE|PART[ -]*(?:NO|NUMBER)|P\\s*/\\s*N|EAN|GTIN|VOLTAGE|FREQUENCY|POWER INPUT|INPUT|MAX\\.?|COUNTRY|MADE IN|IP\\s*\\d|CE\\b|PRESSURE|NET WEIGHT|WEIGHT|HERTZ|COOLING CAPACITY|DATE|CHK|COD\\.?\\s*(?:PIN|MD)|PIN)';
     const LABEL_TAIL = '(?:\\s*(?:NO\\.?|NR\\.?|NUMBER|NUMMER))?';
     const ALL_LABELS = Object.values(FIELD_LABELS).join('|') + '|' + OTHER_LABEL;
     function labelMatches(line) {
@@ -2789,8 +2792,16 @@
             return m && +m[1] >= 1950 && +m[1] <= new Date().getFullYear() ? m[1] : '';
         }
         if (field === 'power') {
-            const m = value.match(/^(\d{1,3}(?:[.,]\d{1,3})?)\s*kW\b/i);
-            return m && +m[1].replace(',', '.') > 0 ? m[1].replace(',', '.') : '';
+            // Jedna hodnota (20 kW) alebo rozsah z typového štítku (44-50 kW).
+            const m = value.match(/^(\d{1,3}(?:[.,]\d{1,3})?)(?:\s*[-–]\s*(\d{1,3}(?:[.,]\d{1,3})?))?\s*kW\b/i);
+            if (!m || !(+m[1].replace(',', '.') > 0)) return '';
+            const low = m[1].replace(',', '.'), high = m[2]?.replace(',', '.');
+            return high && +high > +low ? low + '–' + high : low;
+        }
+        if (field === 'charge') {
+            const m = value.match(/(\d{1,2}(?:[.,]\d{1,3})?)\s*kg\b/i);
+            const kg = m ? +m[1].replace(',', '.') : 0;
+            return kg >= 0.1 && kg <= 40 ? m[1].replace(',', '.') : '';
         }
         if (field === 'fuel') {
             const m = upper.match(/\bR\s*-?\s*(290|32|410A|407C|134A|454B|452B|744)\b/);
@@ -2912,13 +2923,15 @@
         // samostatných riadkoch. Znaky v sériovom čísle neopravujeme; odstraňujeme
         // iba medzery, ktoré môže OCR vložiť medzi bloky čísla.
         const isVaillant = brands.some(b => b.value === 'Vaillant');
-        const arothermSeries = /\baroTHERM\s+plus\b/i.test(text);
+        const arothermSeriesMatch = text.match(/\baroTHERM(?:\s+(?:split\s+plus|plus|split|pure|Split))?\b/i);
+        const arothermSeries = !!arothermSeriesMatch;
+        const arothermName = arothermSeriesMatch ? 'aroTHERM' + arothermSeriesMatch[0].slice(8).replace(/\s+/g, ' ').toLowerCase() : '';
         const vwlTypeMatch = text.match(/\bVWL\s+(\d{2,3})\s*\/\s*(\d)(?:\s+([A-Z]{1,3}))?(?:\s+(R\d+))?\b/i);
         if (isVaillant && (arothermSeries || vwlTypeMatch)) {
             if (vwlTypeMatch) {
                 const code = ['VWL', vwlTypeMatch[1] + '/' + vwlTypeMatch[2], vwlTypeMatch[3] || '', vwlTypeMatch[4] || '']
                     .filter(Boolean).join(' ');
-                add('model', (arothermSeries ? 'aroTHERM plus ' : '') + code, 112,
+                add('model', (arothermSeries ? arothermName + ' ' : '') + code, 112,
                     'Vaillant aroTHERM: názov radu a typ VWL zo štítku');
             }
 
@@ -2999,6 +3012,7 @@
         // A model is often the plate heading itself, without "Model:" or "Typ:".
         const modelPatterns = [
             /\b(?:KMK-\d{2,3}RY[13]|ERS[FT]-[A-Z0-9]{3,}|EHB[HX][A-Z0-9]{4,}|EHV[HX][A-Z0-9]{4,})\b/gi,
+            /\b(?:ER[GLH]A|EP[GR]A|EB[LH][AQ]|ED[LH][AQ]|ER[LH]Q|EHFZ|EHVZ|EAB[HX]|EAV[HXZ]|ERWQ|EWAQ|EWYA|EWAA|ETB[HX]|ETV[HXZ]|ETS[HX]|EKHW[SE]?)\d{2,3}[A-Z0-9]{1,10}\b/g,
             /\bVU[IW]?\s+\d{2,4}\/\d-\d(?:\s*\([A-Z0-9 -]+\))?(?:\s+ecoTEC\s+(?:plus|pro))?/gi,
             /\b(?:WH-[A-Z0-9][A-Z0-9./-]{3,}|(?:MHC|MHA|MHB|MHCN)-[A-Z0-9][A-Z0-9./-]{4,}|PU[HZ]-[A-Z0-9][A-Z0-9./-]{3,}|VWL\s+\d{2,3}\s*\/\s*\d(?:\s+[A-Z]{1,3})?(?:\s+R\d+)?)/gi,
             /\b(?:ecoTEC(?:\s+(?:plus|pro))?|aroTHERM(?:\s+plus)?|Tiger|Panther|Gepard|Vulkan|Biopel(?:\s+mini)?|Vitodens|Logamax)\s+[A-Z0-9][A-Z0-9 ./+-]{1,45}/gi
@@ -3070,6 +3084,48 @@
             add('fuel', mapped.fuel, 100, 'Chladivo identifikovaného modelu');
         }
 
+        // ---- Všeobecné porozumenie štítku (viac výrobcov a jazykov) ----
+        const folded = foldLabel(text), foldedLines = lines.map(foldLabel);
+        const num = value => value.replace(',', '.');
+        // Kombinované pole „Výr. číslo / rok“ (Attack, ručne vpísané): číslo a dvojmiestny rok.
+        for (const m of folded.matchAll(/V[YI]R(?:OBN[EIY]|\.)?\s*C(?:ISLO|\.)?\s*\/\s*ROK\s*[:.]?\s*(?:[A-Z]{1,3}\s+)?([0-9][0-9A-Z-]{2,19})\s*\/\s*(\d{4}|\d{2})\b/g)) {
+            add('serial', m[1], 96, 'Výr. číslo z poľa „Výr. číslo / rok“ – skontrolujte (často ručne vpísané)');
+            const yy = m[2].length === 4 ? +m[2] : (+m[2] <= new Date().getFullYear() % 100 ? 2000 : 1900) + +m[2];
+            add('year', String(yy), 80, 'Rok z poľa „Výr. číslo / rok“ (' + m[2] + ') – skontrolujte');
+        }
+        // Menovitý výkon / príkon s jednotkou pred alebo za číslom, aj rozsah (44-50 kW).
+        foldedLines.forEach(line => {
+            const m = line.match(/(?:MEN(?:OVIT[YI])?\.?\s*(?:VYKON|PRIKON)|JMENOVIT[YI]\s+(?:VYKON|PRIKON)|NENN(?:WARME)?LEISTUNG|(?:RATED|NOMINAL)\s+(?:HEAT(?:ING)?\s+)?(?:OUTPUT|CAPACITY))\s*(?:\(?\s*KW\s*\)?)?\s*[:=]?\s*(\d{1,3}(?:[.,]\d{1,2})?)(?:\s*[-–]\s*(\d{1,3}(?:[.,]\d{1,2})?))?\s*(?:KW)?/);
+            if (!m) return;
+            const low = num(m[1]), high = m[2] ? num(m[2]) : '';
+            const value = high && +high > +low ? low + '-' + high : low;
+            add('power', value + ' kW', 90, (/PRIKON/.test(line) ? 'Menovitý príkon' : 'Menovitý výkon') + ' zo štítku' + (high ? ' (rozsah)' : '') + ' – skontrolujte');
+        });
+        // Pn max (Immergas a iné talianske kotly): „Pn max 27,7/23,7 kW“ = ohrev vody / vykurovanie.
+        foldedLines.forEach(line => {
+            const m = line.match(/\bPN\s*MAX\.?\s*[:=]?\s*(\d{1,3}[.,]\d{1,2})(?:\s*\/\s*(\d{1,3}[.,]\d{1,2}))?\s*KW/);
+            if (!m) return;
+            add('power', num(m[2] || m[1]) + ' kW', 86, m[2] ? 'Pn max – hodnota za lomkou (vykurovanie) – skontrolujte' : 'Pn max zo štítku – skontrolujte');
+        });
+        // Tepelné čerpadlo: výkon pri A7/W35 (COP / výkon kW). Pmax je elektrický príkon, ten sa nepoužije.
+        for (const m of folded.matchAll(/\bA\s*[7T]\s*[\/I]?\s*W\s*35\s+(\d{1,2}[.,]\d{1,2})\s*\/\s*(\d{1,3}[.,]\d{1,2})\s*KW/g)) {
+            if (+num(m[2]) > +num(m[1])) add('power', num(m[2]) + ' kW', 88, 'Vykurovací výkon pri A7/W35 zo štítku (COP ' + m[1] + ') – skontrolujte');
+        }
+        // Daikin Altherma: číslo v kóde vonkajšej jednotky = trieda výkonu (ERGA06 → 6 kW).
+        for (const m of folded.matchAll(/\b(?:ER[GLH]A|EP[GR]A|EB[LH][AQ]|ED[LH][AQ]|ER[LH]Q)(\d{2,3})[A-Z]/g)) {
+            const kw = +m[1];
+            if (kw >= 3 && kw <= 20) add('power', kw + ' kW', 72, 'Trieda výkonu z kódu modelu Daikin – skontrolujte podľa technických údajov');
+        }
+        // Náplň chladiva: explicitne označená, alebo prvé „x,x kg“ hneď za riadkom s chladivom
+        // (nie hmotnosť zariadenia, ktorá býva uvedená skôr).
+        foldedLines.forEach((line, index) => {
+            if (!/\bR\s*-?\s*(?:290|32|410A|407C|134A|454B|452B|744)\b/.test(line)) return;
+            for (let j = index; j < Math.min(foldedLines.length, index + 6); j++) {
+                const part = j === index ? line.replace(/^.*?\bR\s*-?\s*(?:290|32|410A|407C|134A|454B|452B|744)\b/, '') : foldedLines[j];
+                const kg = part.match(/(?:^|[^0-9.,])(\d{1,2}[.,]\d{1,3})\s*KG\b/);
+                if (kg) { add('charge', num(kg[1]) + ' kg', 88, 'Náplň chladiva uvedená pri chladive – skontrolujte'); break; }
+            }
+        });
         const fuelMatch = foldLabel(text).match(/\b(?:R\s*-?\s*(?:290|32|410A|407C|134A|454B|452B|744)|G20|G31|NATURAL GAS|ERDGAS|ZEMNY PLYN|PROPANE|PROPAN|LPG|PELLET|PELETY)\b/);
         const fuel = fuelMatch ? validField('fuel', fuelMatch[0]) : '';
         if (fuel) add('fuel', fuel, 75, 'Palivo alebo chladivo v texte');
@@ -3994,10 +4050,11 @@
         const model = String(data.model || byId('inp-dev')?.value || '');
         const refrigerant = String(data.fuel || byId('inp-fuel')?.value || '');
         const scenario = byId('inp-scenario');
-        const isHeatPump = /\baroTHERM\b|\bVWL\s+\d{2,3}\s*\/\s*\d/i.test(model) ||
+        const isHeatPump = /\baroTHERM\b|\bVWL\s+\d{2,3}\s*\/\s*\d|\b(?:ER[GLH]A|EP[GR]A|EB[LH][AQ]|ED[LH][AQ]|EH[BV][HX])\d{2}/i.test(model) ||
             /^R(?:290|32|410A|407C|454B|452B|744)$/i.test(refrigerant);
-        const isVaillantGasBoiler = /\becoTEC\b/i.test(model) &&
-            /\bVU[IW]?\s+\d{2,4}\s*\/\s*\d-\d\b/i.test(model);
+        const isVaillantGasBoiler = (/\becoTEC\b/i.test(model) &&
+            /\bVU[IW]?\s+\d{2,4}\s*\/\s*\d-\d\b/i.test(model)) ||
+            /\b(?:Tiger|Panther|Gepard|Lynx|Jaguar|Puma)\s+Condens\b|\bVICTRIX\b/i.test(model);
 
         if (scenario && isHeatPump && scenario.value !== 'tc') {
             scenario.value = 'tc';
@@ -4007,6 +4064,45 @@
             window.changeScenario();
         }
         render(); return filled;
+    }
+    /* Učenie z potvrdených údajov: po vložení zo skenera alebo uložení správy si RS2 zapamätá
+       model → výrobca, palivo/chladivo, výkon, náplň (a produktový kód zo S/N Vaillant Group).
+       Pri ďalšom štítku s rovnakým modelom alebo kódom ponúkne tieto údaje ako návrh. Údaje sú iba v tomto zariadení. */
+    const LEARNED_KEY = 'rs2-learned-devices-v1';
+    const learnKey = value => foldLabel(value).replace(/[^A-Z0-9]/g, '');
+    function readLearnedDevices() { try { const v = JSON.parse(localStorage.getItem(LEARNED_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } }
+    function learnDevice(data) {
+        const model = String(data.model || '').trim();
+        if (!model || model.length < 4 || !/\d/.test(model)) return;
+        const entry = {};
+        for (const key of ['manufacturer', 'model', 'fuel', 'power', 'charge']) { const v = String(data[key] || '').trim(); if (v && v.length <= 100) entry[key] = v; }
+        const known = readLearnedDevices(), stamp = Date.now();
+        known['m:' + learnKey(model)] = { ...entry, at: stamp };
+        const group = decodeVaillantGroupSerial(data.serial, data.manufacturer);
+        if (group) known['p:' + group.productCode] = { ...entry, at: stamp };
+        const keys = Object.keys(known).sort((a, b) => (known[b].at || 0) - (known[a].at || 0)).slice(0, 400);
+        try { localStorage.setItem(LEARNED_KEY, JSON.stringify(Object.fromEntries(keys.map(k => [k, known[k]])))); } catch (_) {}
+    }
+    window.learnDeviceFromForm = () => learnDevice({
+        manufacturer: byId('inp-manuf').value, model: byId('inp-dev').value, serial: byId('inp-sn').value,
+        fuel: byId('inp-fuel').value, power: byId('inp-power').value, charge: byId('inp-refrigerant-charge').value
+    });
+    function learnedCandidates(candidates) {
+        const known = readLearnedDevices(), out = [], seen = new Set();
+        const use = (entry, why) => {
+            if (!entry || seen.has(entry)) return; seen.add(entry);
+            for (const key of ['manufacturer', 'model', 'fuel', 'power', 'charge']) {
+                if (!entry[key]) continue;
+                const value = key === 'power' && /^\d/.test(entry[key]) && !/kW/i.test(entry[key]) ? entry[key] + ' kW' : key === 'charge' && !/kg/i.test(entry[key]) ? entry[key] + ' kg' : entry[key];
+                const valid = validField(key, value);
+                if (valid) out.push({ field: key, value: valid, strength: 100, evidence: why, pass: 'learned', confidence: 90 });
+            }
+        };
+        candidates.forEach(c => {
+            if (c.field === 'model') use(known['m:' + learnKey(c.value)], 'Naučené z vašej predchádzajúcej správy s modelom ' + c.value);
+            if (c.field === 'serial') { const g = decodeVaillantGroupSerial(c.value, 'Vaillant'); if (g) use(known['p:' + g.productCode], 'Naučené podľa produktového kódu ' + g.productCode + ' zo S/N'); }
+        });
+        return out;
     }
     function showCustomerPhotoResults() {
         const container = byId('customer-photo-review');
@@ -4046,6 +4142,7 @@
         }
     }
     function showLabelResults(autoFill = false, initial = {}) {
+        scanState.candidates = [...scanState.candidates.filter(c => c.pass !== 'learned'), ...learnedCandidates(scanState.candidates)];
         scanState.results = rankLabelCandidates(scanState.candidates);
         const container = byId('label-review-fields'); container.replaceChildren();
         const filled = [], missing = [];
@@ -4092,6 +4189,8 @@
         const data = {};
         LABEL_FIELDS.forEach(([key]) => { if (byId('scan-use-' + key)?.checked) data[key] = byId('scan-value-' + key).value.trim(); });
         const filled = applyDeviceData(data);
+        // Učenie nesmie nikdy zablokovať vloženie údajov do dokumentu.
+        try { learnDevice({ ...data, model: data.model || byId('inp-dev').value, manufacturer: data.manufacturer || byId('inp-manuf').value, serial: data.serial || byId('inp-sn').value }); } catch (_) {}
         for (const [key, id, label] of CUSTOMER_PHOTO_FIELDS) {
             if (byId('scan-use-customer-' + key)?.checked && setFieldFromOcr(id, byId('scan-value-customer-' + key).value.trim())) filled.push(label);
         }
