@@ -100,6 +100,7 @@
 
         /* Rýchle výbery a kontroly jedným ťuknutím */
         .quick-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .quick-select { width: 100%; margin-top: 6px; min-height: 40px; padding: 8px 10px; border: 1px solid var(--sp-field, #cfd9e2); border-radius: 8px; background: var(--sp-paper-2, #f6f8fa); color: var(--sp-ink, #173247); font-size: 14px; }
         .quick-pick { border: 1px solid var(--sp-btn-line, #d5dde7); background: var(--sp-paper-2, #f3f6fb); color: var(--sp-ink, #173247); border-radius: 999px; padding: 5px 10px; min-height: 34px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
         .quick-pick.is-active { background: var(--sp-selected-bg, #173247); color: var(--sp-selected-fg, #fff); border-color: transparent; }
         .checks-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 10px; }
@@ -790,6 +791,40 @@
                 <div class="form-group"><label>Teplota spalín (°C)</label><input type="text" id="inp-flue-temp" oninput="render()"></div>
             </div>
             <div class="form-group"><label>Ťah (Pa)</label><input type="text" id="inp-draft" oninput="render()"></div>
+            <div id="biomass-measurements" class="hidden">
+                <div class="form-group"><label for="inp-load-state">Stav kotla pri meraní</label><input type="text" id="inp-load-state" placeholder="Menovitý výkon, ustálená prevádzka" oninput="render()"></div>
+                <div class="form-row">
+                    <div class="form-group"><label for="inp-co-ref">CO pri 10 % O₂ (mg/m³) – výpočet</label><input type="text" id="inp-co-ref" readonly tabindex="-1" placeholder="Z CO a O₂"></div>
+                    <div class="form-group"><label for="inp-lambda">Prebytok vzduchu λ – výpočet</label><input type="text" id="inp-lambda" readonly tabindex="-1" placeholder="Z O₂"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="inp-ambient-temp">Teplota spaľovacieho vzduchu (°C)</label><input type="text" id="inp-ambient-temp" inputmode="decimal" oninput="render()"></div>
+                    <div class="form-group"><label for="inp-efficiency">Účinnosť z analyzátora (%)</label><input type="text" id="inp-efficiency" inputmode="decimal" oninput="render()"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="inp-water-temp">Teplota výstupnej vody (°C)</label><input type="text" id="inp-water-temp" inputmode="decimal" oninput="render()"></div>
+                    <div class="form-group"><label for="inp-return-temp">Teplota spiatočky (°C)</label><input type="text" id="inp-return-temp" inputmode="decimal" oninput="render()"></div>
+                </div>
+                <div class="section-title">Hodnoty výrobcu (požiadavky v správe)</div>
+                <div class="form-group">
+                    <label for="inp-boiler-preset">Kotol – hodnoty z návodu výrobcu</label>
+                    <select id="inp-boiler-preset" onchange="applyBoilerPreset(this.value, true)"></select>
+                    <small id="boiler-preset-source" style="display:block;font-size:11px;color:#6b7280;margin-top:4px"></small>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="inp-req-draft">Ťah – požiadavka</label><input type="text" id="inp-req-draft" oninput="render()"></div>
+                    <div class="form-group"><label for="inp-req-flue-temp">Teplota spalín – požiadavka</label><input type="text" id="inp-req-flue-temp" oninput="render()"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="inp-req-return">Spiatočka – požiadavka</label><input type="text" id="inp-req-return" oninput="render()"></div>
+                    <div class="form-group"><label for="inp-req-water-temp">Výstupná voda – požiadavka</label><input type="text" id="inp-req-water-temp" oninput="render()"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="inp-req-pressure">Tlak sústavy – požiadavka</label><input type="text" id="inp-req-pressure" oninput="render()"></div>
+                    <div class="form-group"><label for="inp-req-efficiency">Účinnosť – požiadavka</label><input type="text" id="inp-req-efficiency" oninput="render()"></div>
+                </div>
+                <div class="form-group"><label for="inp-req-co">CO pri 10 % O₂ – požiadavka</label><input type="text" id="inp-req-co" oninput="render()"></div>
+            </div>
         </div>
 
         <div id="gas-measurements">
@@ -1235,6 +1270,7 @@
             date: document.getElementById('inp-date').value,
             scenario: document.getElementById('inp-scenario').value,
             schemaVersion: 2,
+            checklistVersion: window.checklistVersion || 2,
             checks: window.inspectionChecks || {},
             search: (() => {
                 const normalize = value => String(value || '')
@@ -1300,6 +1336,23 @@
                 compressorCurrent: document.getElementById('inp-compressor-current').value,
                 flow: document.getElementById('inp-flow').value,
                 leakCheck: document.getElementById('inp-leak-check').value,
+                loadState: document.getElementById('inp-load-state').value,
+                coRef: document.getElementById('inp-co-ref').value,
+                lambda: document.getElementById('inp-lambda').value,
+                ambientTemp: document.getElementById('inp-ambient-temp').value,
+                efficiency: document.getElementById('inp-efficiency').value,
+                waterTemp: document.getElementById('inp-water-temp').value,
+                returnTemp: document.getElementById('inp-return-temp').value,
+            },
+            requirements: {
+                preset: document.getElementById('inp-boiler-preset').value,
+                draft: document.getElementById('inp-req-draft').value,
+                flueTemp: document.getElementById('inp-req-flue-temp').value,
+                returnTemp: document.getElementById('inp-req-return').value,
+                waterTemp: document.getElementById('inp-req-water-temp').value,
+                pressure: document.getElementById('inp-req-pressure').value,
+                efficiency: document.getElementById('inp-req-efficiency').value,
+                co: document.getElementById('inp-req-co').value,
             },
             flue: {
                 type: document.getElementById('inp-flue-type').value,
@@ -1577,14 +1630,19 @@
                 ['supply-voltage','supplyVoltage'],['pe-continuity','peContinuity'],['insulation-resistance','insulationResistance'],
                 ['loop-impedance','loopImpedance'],['rcd-time','rcdTime'],['refrigerant-charge','refrigerantCharge'],
                 ['refrigerant-pressure','refrigerantPressure'],['compressor-current','compressorCurrent'],
-                ['flow','flow'],['leak-check','leakCheck']
+                ['flow','flow'],['leak-check','leakCheck'],['load-state','loadState'],['co-ref','coRef'],['lambda','lambda'],
+                ['ambient-temp','ambientTemp'],['efficiency','efficiency'],['water-temp','waterTemp'],['return-temp','returnTemp']
             ]) set('inp-' + id, measurements[key]);
+            // Hodnoty výrobcu patria k zariadeniu – prenesú sa aj do novej revízie.
+            const requirements = data.requirements || {};
+            for (const [id, key] of [['boiler-preset','preset'],['req-draft','draft'],['req-flue-temp','flueTemp'],['req-return','returnTemp'],['req-water-temp','waterTemp'],['req-pressure','pressure'],['req-efficiency','efficiency'],['req-co','co']]) set('inp-' + id, requirements[key]);
+            window.checklistVersion = mode === 'new' ? 2 : (data.checklistVersion || 1);
             for (const [id, key] of [['flue-type','type'],['flue-state','state'],['flue-outlet','outlet'],['flue-note','note']]) set('inp-' + id, flue[key]);
             set('inp-payment-account', selectedPaymentIban(result.paymentAccount || ''));
             set('inp-price', result.price); document.getElementById('inp-vat-payer').checked = !!result.vat;
             set('inp-location-note', result.locationNote);
             if (mode === 'new') {
-                for (const id of ['co','co2','o2','flue-temp','draft','gas-pressure','gas-tightness','system-pressure','supply-voltage','pe-continuity','insulation-resistance','loop-impedance','rcd-time','refrigerant-charge','refrigerant-pressure','compressor-current','flow','leak-check','flue-state','flue-note']) set('inp-' + id, '');
+                for (const id of ['co','co2','o2','flue-temp','draft','gas-pressure','gas-tightness','system-pressure','supply-voltage','pe-continuity','insulation-resistance','loop-impedance','rcd-time','refrigerant-charge','refrigerant-pressure','compressor-current','flow','leak-check','flue-state','flue-note','load-state','co-ref','lambda','ambient-temp','efficiency','water-temp','return-temp']) set('inp-' + id, '');
                 // Typ a vyústenie spalinovej cesty sa medzi revíziami nemenia – ostávajú z minulej správy, stav treba posúdiť znova.
                 openedArchiveId = null;
                 set('inp-date', typeof localIsoDate === 'function' ? localIsoDate() : new Date().toISOString().slice(0, 10));
@@ -1931,7 +1989,8 @@
             "hydraulic": true,
             "electrical": false,
             "heatPump": false,
-            "flue": true
+            "flue": true,
+            "biomass": true
         },
         "rows": [
             {
@@ -1969,20 +2028,43 @@
             {
                 "label": "Napojenie na komín / dymovod",
                 "required": "Bezpečné a tesné"
+            },
+            {
+                "label": "Vyčistenie výmenníka, turbulátorov a popolníka",
+                "required": "Vykonané",
+                "since": 2
+            },
+            {
+                "label": "Zapaľovanie a snímač plameňa (fotobunka)",
+                "required": "Funkčné",
+                "since": 2
+            },
+            {
+                "label": "Ochrana proti spätnému prehoreniu do zásobníka",
+                "required": "Funkčná (snímač podávača, uzáver zásobníka)",
+                "since": 2
+            },
+            {
+                "label": "Lambda sonda (ak je inštalovaná)",
+                "required": "Funkčná",
+                "since": 2
+            },
+            {
+                "label": "Ochrana spiatočky (zmiešavací ventil, čerpadlo)",
+                "required": "Funkčná",
+                "since": 2
+            },
+            {
+                "label": "Palivo – pelety",
+                "required": "6–8 mm, suché, bez prachu",
+                "since": 2
             }
         ],
         "extraRows": [
             {
-                "label": "CO v spalinách",
-                "required": "Podľa výrobcu a nastavenia spaľovania",
-                "field": "inp-co",
-                "unit": "ppm"
-            },
-            {
-                "label": "CO₂",
-                "required": "Podľa výrobcu a nastavenia spaľovania",
-                "field": "inp-co2",
-                "unit": "%"
+                "label": "Stav kotla pri meraní",
+                "required": "Ustálená prevádzka",
+                "field": "inp-load-state"
             },
             {
                 "label": "O₂",
@@ -1991,20 +2073,74 @@
                 "unit": "%"
             },
             {
+                "label": "CO₂",
+                "required": "Podľa výrobcu a nastavenia spaľovania",
+                "field": "inp-co2",
+                "unit": "%"
+            },
+            {
+                "label": "CO namerané",
+                "required": "—",
+                "field": "inp-co",
+                "unit": "ppm"
+            },
+            {
+                "label": "CO pri 10 % O₂",
+                "required": "Podľa výrobcu",
+                "requiredField": "inp-req-co",
+                "field": "inp-co-ref",
+                "unit": "mg/m³"
+            },
+            {
+                "label": "Prebytok vzduchu λ",
+                "required": "Podľa výrobcu",
+                "field": "inp-lambda"
+            },
+            {
                 "label": "Teplota spalín",
                 "required": "Podľa výrobcu",
+                "requiredField": "inp-req-flue-temp",
                 "field": "inp-flue-temp",
                 "unit": "°C"
             },
             {
+                "label": "Teplota spaľovacieho vzduchu",
+                "required": "—",
+                "field": "inp-ambient-temp",
+                "unit": "°C"
+            },
+            {
+                "label": "Účinnosť (z analyzátora)",
+                "required": "Podľa výrobcu",
+                "requiredField": "inp-req-efficiency",
+                "field": "inp-efficiency",
+                "unit": "%"
+            },
+            {
                 "label": "Komínový ťah",
                 "required": "Podľa výrobcu / projektu komína",
+                "requiredField": "inp-req-draft",
                 "field": "inp-draft",
                 "unit": "Pa"
             },
             {
+                "label": "Teplota výstupnej vody",
+                "required": "Podľa výrobcu",
+                "requiredField": "inp-req-water-temp",
+                "field": "inp-water-temp",
+                "unit": "°C"
+            },
+            {
+                "label": "Teplota spiatočky",
+                "required": "Podľa výrobcu",
+                "requiredField": "inp-req-return",
+                "field": "inp-return-temp",
+                "unit": "°C"
+            },
+            {
                 "label": "Tlak vykurovacej sústavy",
                 "required": "Podľa projektu / výrobcu",
+                "requiredField": "inp-req-pressure",
                 "field": "inp-system-pressure",
                 "unit": "bar"
             },
@@ -2014,7 +2150,7 @@
                 "field": "inp-flue-type"
             },
             {
-                "label": "Stav spalínovej cesty",
+                "label": "Stav spalinovej cesty",
                 "required": "Bez zistených nedostatkov",
                 "field": "inp-flue-state"
             }
@@ -2218,6 +2354,7 @@
 
     function render() {
         if(!qr) initQR();
+        updateBiomassCalculations();
         const scenarioDataForRender = currentScenarioData();
         applyScenarioVisibility(scenarioDataForRender);
         const outTitleRender = document.getElementById('out-title');
@@ -2442,9 +2579,12 @@
         subject.textContent = category + (identity ? ' – ' + identity : '');
     };
 
+    // Verzia zoznamu kontrol: staršie uložené správy (verzia 1) zobrazia iba kontroly, ktoré vtedy existovali.
+    window.checklistVersion = window.checklistVersion || 2;
     function currentScenarioData() {
         const key = document.getElementById('inp-scenario')?.value || 'plyn';
-        const base = SCENARIOS[key] || SCENARIOS.plyn;
+        const raw = SCENARIOS[key] || SCENARIOS.plyn;
+        const base = { ...raw, rows: (raw.rows || []).filter(row => (row.since || 1) <= (window.checklistVersion || 2)) };
         if (key !== 'tc') return base;
         const fuel = String(document.getElementById('inp-fuel')?.value || '').toUpperCase().replace(/\s+/g,'');
         const isR290 = fuel.includes('R290') || fuel.includes('PROP');
@@ -2537,7 +2677,8 @@
         if (extraBody) {
             extraBody.innerHTML = '';
             (data.extraRows || []).forEach(r => {
-                extraBody.innerHTML += '<tr><td>'+escapeReportText(r.label)+'</td><td>'+escapeReportText(r.required || '—')+'</td><td><strong>'+escapeReportText(fieldValue(r.field, r.unit || ''))+'</strong></td></tr>';
+                const ownRequirement = r.requiredField ? String(document.getElementById(r.requiredField)?.value || '').trim() : '';
+                extraBody.innerHTML += '<tr><td>'+escapeReportText(r.label)+'</td><td>'+escapeReportText(ownRequirement || r.required || '—')+'</td><td><strong>'+escapeReportText(fieldValue(r.field, r.unit || ''))+'</strong></td></tr>';
             });
         }
         if (extraSection) extraSection.style.display = (data.extraRows || []).length ? '' : 'none';
@@ -2581,6 +2722,7 @@
         toggle('outdoor-input-heading', isSplitHeatPump());
         toggle('indoor-unit-fields', isSplitHeatPump());
         toggle('flue-section', !!form.flue);
+        toggle('biomass-measurements', !!form.biomass);
     }
     
     window.changeScenario = function() {
@@ -4063,6 +4205,11 @@
             scenario.value = 'plyn';
             window.changeScenario();
         }
+        else if (scenario && /\bBiopel\b/i.test(model) && scenario.value !== 'pellet') {
+            scenario.value = 'pellet';
+            window.changeScenario();
+        }
+        detectBoilerPreset?.();
         render(); return filled;
     }
     /* Učenie z potvrdených údajov: po vložení zo skenera alebo uložení správy si RS2 zapamätá
@@ -5024,6 +5171,74 @@
 
     function togglePreviewMode() { document.body.classList.toggle('preview-mode'); window.scrollTo(0,0); }
 
+    /* ---------- Peletový kotol: hodnoty výrobcu a výpočty ----------
+       Hodnoty z návodov OPOP (opop.cz). Technik ich môže pri meraní zmeniť; menia iba stĺpec „Požiadavka“.
+       OPOP neuvádza cieľové O₂ ani CO – pri CO je orientačne limit triedy 5 podľa STN EN 303-5 (automatický kotol). */
+    const CO_CLASS5 = '≤ 500 mg/m³ (orientačne trieda 5, STN EN 303-5)';
+    const BIOPEL_MINI_SOURCE = 'https://www.opop.cz/sites/default/files/2026-05/opop-biopel-mini-11-40kw-v12_navod-k-obsluze_cz_30.4.26.pdf';
+    const BIOPEL_60_80_SOURCE = 'https://www.opop.cz/sites/default/files/2026-03/opop-biopel-60-80-v9-navod-k-obsluze_cz_8.7.2024.pdf';
+    const miniPreset = (kw, draft, flue, efficiency) => ({
+        label: 'OPOP Biopel MINI ' + kw, match: new RegExp('BIOPEL\\s*MINI\\s*' + kw + '(?!\\d)', 'i'), source: BIOPEL_MINI_SOURCE,
+        values: { draft: draft + ' Pa (vyšší ako 15 Pa zhoršuje zapaľovanie)', flueTemp: flue + ' °C pri menovitom výkone', returnTemp: 'min. 55 °C',
+            waterTemp: 'max. 80 °C', pressure: 'max. 2 bar', efficiency: efficiency + ' %', co: CO_CLASS5 }
+    });
+    const BOILER_PRESETS = {
+        'biopel-mini-11': miniPreset(11, '5,5', '85–105', '93,6'),
+        'biopel-mini-15': miniPreset(15, '7,5', '101–121', '93,3'),
+        'biopel-mini-21': miniPreset(21, '8', '102–122', '92,9'),
+        'biopel-mini-30': miniPreset(30, '11', '107–127', '92,7'),
+        'biopel-mini-40': miniPreset(40, '11', '117–137', '93,6'),
+        'biopel-60': { label: 'OPOP Biopel 60', match: /BIOPEL\s*(?:V9\s*)?(?:PREMIUM\s*)?60(?!\d)/i, source: BIOPEL_60_80_SOURCE,
+            values: { draft: '10–15 Pa', flueTemp: '117,8 °C pri menovitom výkone', returnTemp: 'min. 65 °C', waterTemp: 'max. 85 °C', pressure: 'max. 2 bar', efficiency: '90,6 %', co: CO_CLASS5 } },
+        'biopel-80': { label: 'OPOP Biopel 80', match: /BIOPEL\s*(?:V9\s*)?(?:PREMIUM\s*)?80(?!\d)/i, source: BIOPEL_60_80_SOURCE,
+            values: { draft: '10–15 Pa', flueTemp: '131,9 °C pri menovitom výkone', returnTemp: 'min. 65 °C', waterTemp: 'max. 85 °C', pressure: 'max. 2 bar', efficiency: '90,1 %', co: CO_CLASS5 } }
+    };
+    const REQUIREMENT_FIELDS = { draft: 'inp-req-draft', flueTemp: 'inp-req-flue-temp', returnTemp: 'inp-req-return', waterTemp: 'inp-req-water-temp', pressure: 'inp-req-pressure', efficiency: 'inp-req-efficiency', co: 'inp-req-co' };
+    (function fillBoilerPresetSelect() {
+        const select = byId('inp-boiler-preset');
+        if (!select) return;
+        select.replaceChildren(new Option('Iný kotol – doplňte podľa návodu', ''));
+        for (const [key, preset] of Object.entries(BOILER_PRESETS)) select.append(new Option(preset.label, key));
+    })();
+    function showBoilerPresetSource() {
+        const preset = BOILER_PRESETS[byId('inp-boiler-preset').value], target = byId('boiler-preset-source');
+        target.replaceChildren();
+        if (!preset) { target.textContent = 'Hodnoty zadajte z návodu kotla; v správe sa zobrazia v stĺpci Požiadavka.'; return; }
+        target.append('Hodnoty z návodu výrobcu – pri meraní ich môžete zmeniť. ');
+        const link = document.createElement('a'); link.href = preset.source; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Návod OPOP';
+        target.append(link);
+    }
+    window.applyBoilerPreset = function(key, userChoice = false) {
+        const preset = BOILER_PRESETS[key];
+        byId('inp-boiler-preset').value = preset ? key : '';
+        if (preset) {
+            const filled = Object.values(REQUIREMENT_FIELDS).some(id => byId(id).value.trim());
+            // Ručne zmenené požiadavky neprepíšeme bez potvrdenia.
+            if (!userChoice || !filled || confirm('Nahradiť požiadavky hodnotami z návodu ' + preset.label + '?')) {
+                for (const [k, id] of Object.entries(REQUIREMENT_FIELDS)) byId(id).value = preset.values[k] || '';
+            }
+        }
+        showBoilerPresetSource(); render(); saveDraft();
+    };
+    function detectBoilerPreset() {
+        // Podľa modelu (napr. z OCR štítku) predvyberie hodnoty výrobcu, ak ešte nie sú zvolené.
+        if (byId('inp-scenario').value !== 'pellet' || byId('inp-boiler-preset').value) return;
+        const text = byId('inp-manuf').value + ' ' + byId('inp-dev').value;
+        const found = Object.entries(BOILER_PRESETS).find(([, preset]) => preset.match.test(text));
+        if (found && !Object.values(REQUIREMENT_FIELDS).some(id => byId(id).value.trim())) window.applyBoilerPreset(found[0]);
+    }
+    for (const id of ['inp-dev', 'inp-manuf']) byId(id).addEventListener('change', detectBoilerPreset);
+    function updateBiomassCalculations() {
+        // CO [mg/m³] pri 10 % O₂ = ppm × 1,25 × (21 − 10) / (21 − O₂);  λ = 21 / (21 − O₂)
+        const num = id => { const v = parseFloat(String(byId(id)?.value || '').replace(',', '.')); return Number.isFinite(v) ? v : null; };
+        const o2 = num('inp-o2'), co = num('inp-co');
+        const valid = o2 !== null && o2 >= 0 && o2 < 20.5;
+        const coRef = byId('inp-co-ref'), lambda = byId('inp-lambda');
+        if (!coRef || !lambda) return;
+        coRef.value = valid && co !== null && co >= 0 ? String(Math.round(co * 1.25 * 11 / (21 - o2))) : '';
+        lambda.value = valid ? (21 / (21 - o2)).toFixed(2).replace('.', ',') : '';
+    }
+
     /* ---------- Predvypĺňanie: zapamätané nastavenia, dnešný dátum, typické texty kategórie, rýchle výbery ----------
        Predvypĺňajú sa iba nastavenia a popisné údaje. Namerané hodnoty (CO, tlaky, odpory…) sa nikdy nevymýšľajú. */
     const RS2_DEFAULTS_KEY = 'rs2-defaults-v1';
@@ -5033,6 +5248,7 @@
         'inp-device-location': { all: ['Kotolňa','Kuchyňa','Technická miestnosť','Kúpeľňa','Chodba','Pivnica','Garáž','Exteriér'], tc: ['Exteriér','Technická miestnosť','Kotolňa','Garáž','Strecha'] },
         'inp-fuel': { plyn: ['Zemný plyn','Propán (LPG)'], sporak: ['Zemný plyn','Propán (LPG)'], rozvod: ['Zemný plyn','Propán (LPG)'], pellet: ['Drevné pelety','Drevo','Agropelety'], elektro: ['Elektrina 230 V','Elektrina 3× 400 V'], tc: ['R32','R290','R410A','R454B','R134a','R407C'] },
         'inp-indoor-location': { all: ['Technická miestnosť','Kotolňa','Kúpeľňa','Pivnica','Garáž'] },
+        'inp-load-state': { all: ['Menovitý výkon, ustálená prevádzka (min. 15 min)','Čiastočný výkon, ustálená prevádzka','Menovitý výkon po vyčistení kotla'] },
         'inp-gas-tightness': { all: ['Bez úniku','Zistený únik'] },
         'inp-leak-check': { all: ['Bez zisteného úniku','Zistený únik'] },
         'inp-flue-type': { all: ['Komín','Turbo – koncentrický','Oddelené potrubie','Komín s vložkou','Prirodzený ťah'] },
@@ -5083,14 +5299,17 @@
                 field.addEventListener('input', () => renderQuickPicks());
             }
             if (box.dataset.scenario !== scenario) {
+                // Rýchly výber ako rozbaľovací zoznam – zaberá jeden riadok namiesto stĺpca tlačidiel.
                 box.dataset.scenario = scenario; box.replaceChildren();
-                for (const option of options) {
-                    const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'quick-pick'; chip.textContent = option;
-                    chip.onclick = () => setQuickValue(id, field.value === option ? '' : option);
-                    box.append(chip);
-                }
+                const select = document.createElement('select'); select.className = 'quick-select';
+                select.setAttribute('aria-label', 'Rýchly výber: ' + (holder.querySelector('label')?.textContent || id));
+                const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Rýchly výber…'; select.append(placeholder);
+                for (const option of options) { const o = document.createElement('option'); o.value = option; o.textContent = option; select.append(o); }
+                select.onchange = () => { if (select.value) setQuickValue(id, select.value); };
+                box.append(select);
             }
-            box.querySelectorAll('.quick-pick').forEach(chip => chip.classList.toggle('is-active', chip.textContent === field.value));
+            const select = box.querySelector('.quick-select');
+            if (select) select.value = Array.from(select.options).some(o => o.value && o.value === field.value) ? field.value : '';
         }
     }
     function applyCategoryDefaults(previousScenario) {
@@ -5127,7 +5346,7 @@
     scenarioSelect.addEventListener('focus', rememberScenario);
     scenarioSelect.addEventListener('pointerdown', rememberScenario);
     const baseChangeScenario = window.changeScenario;
-    window.changeScenario = function() { baseChangeScenario(); renderQuickPicks(); scenarioSelect.dataset.previous = scenarioSelect.value; };
+    window.changeScenario = function() { baseChangeScenario(); renderQuickPicks(); showBoilerPresetSource(); detectBoilerPreset(); scenarioSelect.dataset.previous = scenarioSelect.value; };
 
     generateNo();
     changeScenario();
@@ -5142,6 +5361,7 @@
                 if (field.type === 'checkbox') field.checked = !!value; else field.value = value;
             }
             window.inspectionChecks = draft.checks || {};
+            window.checklistVersion = draft.checklistVersion || 2;
             if (draft.photo) showDevicePhoto(draft.photo);
             if (draft.documentPhoto) showDocumentPhoto(draft.documentPhoto);
             if (draft.indoorPhoto) setIndoorLabelPhoto(draft.indoorPhoto);
@@ -5161,6 +5381,7 @@
             localStorage.setItem('rs2-draft-v1', JSON.stringify({
                 fields,
                 checks: window.inspectionChecks || {},
+                checklistVersion: window.checklistVersion || 2,
                 photo: byId('device-photo-preview').getAttribute('src') || '',
                 documentPhoto: byId('document-photo-preview').getAttribute('src') || '',
                 indoorPhoto: byId('indoor-label-print').getAttribute('src') || '',
