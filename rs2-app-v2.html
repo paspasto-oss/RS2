@@ -1041,10 +1041,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/dist/umd/supabase.min.js"></script>
 <!-- Firebase Modular SDK -->
 <script>
+    // Názov PDF: číslo protokolu + celé meno zákazníka (alebo firma), napr. „RS2-2026-001_Ján_Novák.pdf“.
     function reportOutputName(name, company, number) {
-        const surname = (name || '').split(',')[0].trim().split(/\s+/).pop();
-        const clean = value => String(value || '').trim().replace(/[<>:"/\\|?*\x00-\x1f]+/g, '-').replace(/[. ]+$/g, '');
-        return [clean(surname || company), clean(number)].filter(Boolean).join('_') || 'RS2';
+        const clean = value => String(value || '').trim().replace(/[<>:"/\\|?*\x00-\x1f]+/g, '-').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/[._-]+$/g, '').slice(0, 80);
+        const person = String(name || '').split(',')[0].trim();
+        return [clean(number), clean(person || company)].filter(Boolean).join('_') || 'RS2';
     }
     function currentOutputName() {
         const value = id => document.getElementById(id).value;
@@ -2548,6 +2549,15 @@
                 pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
             }
 
+            // Vlastnosti PDF (zobrazia sa v prehliadači PDF a pri vyhľadávaní v súboroch).
+            const customer = document.getElementById('inp-name').value.trim() || document.getElementById('inp-company').value.trim();
+            const number = document.getElementById('inp-no').value.trim();
+            pdf.setProperties({
+                title: ['Protokol', number, customer].filter(Boolean).join(' – '),
+                subject: [number, customer].filter(Boolean).join(', '),
+                author: 'Spektra install s.r.o.',
+                creator: 'RS2 – Spektra Servis'
+            });
             return pdf.output('blob');
         } finally {
             container.style.transform = previousTransform;
@@ -2563,7 +2573,8 @@
             const pdfBlob = await buildSharePdfBlob();
             const file = new File([pdfBlob], filename, { type: 'application/pdf' });
             if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-                await navigator.share({ files: [file], title: 'RS2 Revízna správa', text: `Revízna správa č. ${reportNo}` });
+                const customer = document.getElementById('inp-name').value.trim() || document.getElementById('inp-company').value.trim();
+                await navigator.share({ files: [file], title: 'Protokol ' + reportNo, text: `Protokol č. ${reportNo}${customer ? ' – ' + customer : ''}` });
             }
             else {
                 const link = document.createElement('a');
