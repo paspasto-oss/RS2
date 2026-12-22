@@ -5193,8 +5193,8 @@
     }
 
     let discardDraft = false;
-    function startNewReport() {
-        if(confirm('Založiť novú správu?')) {
+    function startNewReport(skipConfirm) {
+        if(skipConfirm === true || confirm('Založiť novú správu?')) {
             localStorage.removeItem('rs2-draft-v1');
             discardDraft = true;
             const curNo = document.getElementById('inp-no').value;
@@ -5202,7 +5202,7 @@
             if (m) {
                 const num = parseInt(m[1]);
                 localStorage.setItem('rev_c_v5', num);
-                updateCloudCounter(num);
+                if (typeof updateCloudCounter === 'function') updateCloudCounter(num);
             }
             location.reload();
         }
@@ -5390,9 +5390,38 @@
     generateNo();
     changeScenario();
     let draftRestored = false;
+    function draftHasContent(draft) {
+        const f = draft.fields || {};
+        const text = id => String(f[id] || '').trim();
+        return !!(text('inp-name') || text('inp-company') || text('inp-street') || text('inp-city') || text('inp-sn') || text('inp-phone')
+            || Object.keys(draft.checks || {}).length || draft.photo || draft.documentPhoto || draft.indoorPhoto);
+    }
+    function showDraftBanner(draft) {
+        const f = draft.fields || {};
+        const bar = document.createElement('div');
+        bar.id = 'rs2-draft-banner';
+        bar.setAttribute('role', 'status');
+        bar.style.cssText = 'position:sticky;top:0;z-index:9000;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 14px;background:#1f2a37;color:#fff;font:600 14px/1.3 system-ui,sans-serif;';
+        const label = document.createElement('span');
+        label.textContent = 'Pokračuješ v rozpracovanom protokole' + (f['inp-name'] ? ' – ' + f['inp-name'] : '') + (f['inp-no'] ? ' (' + f['inp-no'] + ')' : '');
+        const actions = document.createElement('span');
+        actions.style.cssText = 'display:flex;gap:8px';
+        const fresh = document.createElement('button');
+        fresh.type = 'button'; fresh.textContent = 'Nový protokol';
+        fresh.style.cssText = 'background:#c20000;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer';
+        fresh.onclick = () => startNewReport(true);
+        const close = document.createElement('button');
+        close.type = 'button'; close.textContent = 'Pokračovať'; close.setAttribute('aria-label', 'Zavrieť lištu a pokračovať');
+        close.style.cssText = 'background:transparent;color:#fff;border:1px solid #6b7280;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer';
+        close.onclick = () => bar.remove();
+        actions.append(close, fresh); bar.append(label, actions);
+        document.body.prepend(bar);
+    }
     try {
         const draft = JSON.parse(localStorage.getItem('rs2-draft-v1') || 'null');
-        if (draft && confirm('Obnoviť rozpracovaný protokol?')) {
+        // Rozpracovaný protokol sa obnoví bez otázky (vyskakovacie okno sa vo vloženej aplikácii opakovalo);
+        // nad formulárom sa ukáže lišta s možnosťou začať nový protokol.
+        if (draft && draftHasContent(draft)) {
             draftRestored = true;
             for (const [id, value] of Object.entries(draft.fields || {})) {
                 const field = document.getElementById(id);
@@ -5405,7 +5434,8 @@
             if (draft.documentPhoto) showDocumentPhoto(draft.documentPhoto);
             if (draft.indoorPhoto) setIndoorLabelPhoto(draft.indoorPhoto);
             changeScenario(); render();
-        }
+            showDraftBanner(draft);
+        } else if (draft) localStorage.removeItem('rs2-draft-v1');
     } catch (error) { console.warn('Koncept sa nepodarilo obnoviť.', error); }
     if (!draftRestored) applyStickyDefaults();
     renderQuickPicks();
@@ -5417,7 +5447,7 @@
             document.querySelectorAll('input[id^="inp-"],select[id^="inp-"],textarea[id^="inp-"]').forEach(field => {
                 if (field.type !== 'file') fields[field.id] = field.type === 'checkbox' ? field.checked : field.value;
             });
-            localStorage.setItem('rs2-draft-v1', JSON.stringify({
+            const draftData = {
                 fields,
                 checks: window.inspectionChecks || {},
                 checklistVersion: window.checklistVersion || 2,
@@ -5425,7 +5455,9 @@
                 documentPhoto: byId('document-photo-preview').getAttribute('src') || '',
                 indoorPhoto: byId('indoor-label-print').getAttribute('src') || '',
                 savedAt: Date.now()
-            }));
+            };
+            if (draftHasContent(draftData)) localStorage.setItem('rs2-draft-v1', JSON.stringify(draftData));
+            else localStorage.removeItem('rs2-draft-v1');
         } catch (error) { console.warn('Koncept sa nepodarilo uložiť.', error); }
     }
     document.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 400); });
