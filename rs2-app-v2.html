@@ -810,11 +810,11 @@
             <div class="form-group"><label>Ťah (Pa)</label><input type="text" id="inp-draft" oninput="render()"></div>
             <div id="biomass-measurements" class="hidden">
                 <div class="form-group"><label for="inp-load-state">Stav kotla pri meraní</label><input type="text" id="inp-load-state" placeholder="Menovitý výkon, ustálená prevádzka" oninput="render()"></div>
-                <div class="form-row">
+                <div class="form-row hidden" aria-hidden="true">
                     <div class="form-group"><label for="inp-co-ref">CO pri 10 % O₂ (mg/m³) – výpočet</label><input type="text" id="inp-co-ref" readonly tabindex="-1" placeholder="Z CO a O₂"></div>
                     <div class="form-group"><label for="inp-lambda">Prebytok vzduchu λ – výpočet</label><input type="text" id="inp-lambda" readonly tabindex="-1" placeholder="Z O₂"></div>
                 </div>
-                <div class="form-row">
+                <div class="form-row hidden" aria-hidden="true">
                     <div class="form-group"><label for="inp-ambient-temp">Teplota spaľovacieho vzduchu (°C)</label><input type="text" id="inp-ambient-temp" inputmode="decimal" oninput="render()"></div>
                     <div class="form-group"><label for="inp-efficiency">Účinnosť z analyzátora (%)</label><input type="text" id="inp-efficiency" inputmode="decimal" oninput="render()"></div>
                 </div>
@@ -838,9 +838,9 @@
                 </div>
                 <div class="form-row">
                     <div class="form-group"><label for="inp-req-pressure">Tlak sústavy – požiadavka</label><input type="text" id="inp-req-pressure" oninput="render()"></div>
-                    <div class="form-group"><label for="inp-req-efficiency">Účinnosť – požiadavka</label><input type="text" id="inp-req-efficiency" oninput="render()"></div>
+                    <div class="form-group hidden" aria-hidden="true"><label for="inp-req-efficiency">Účinnosť – požiadavka</label><input type="text" id="inp-req-efficiency" oninput="render()"></div>
                 </div>
-                <div class="form-group"><label for="inp-req-co">CO pri 10 % O₂ – požiadavka</label><input type="text" id="inp-req-co" oninput="render()"></div>
+                <div class="form-group hidden" aria-hidden="true"><label for="inp-req-co">CO pri 10 % O₂ – požiadavka</label><input type="text" id="inp-req-co" oninput="render()"></div>
             </div>
         </div>
 
@@ -2103,36 +2103,11 @@
                 "unit": "ppm"
             },
             {
-                "label": "CO pri 10 % O₂",
-                "required": "Podľa výrobcu",
-                "requiredField": "inp-req-co",
-                "field": "inp-co-ref",
-                "unit": "mg/m³"
-            },
-            {
-                "label": "Prebytok vzduchu λ",
-                "required": "Podľa výrobcu",
-                "field": "inp-lambda"
-            },
-            {
                 "label": "Teplota spalín",
                 "required": "Podľa výrobcu",
                 "requiredField": "inp-req-flue-temp",
                 "field": "inp-flue-temp",
                 "unit": "°C"
-            },
-            {
-                "label": "Teplota spaľovacieho vzduchu",
-                "required": "—",
-                "field": "inp-ambient-temp",
-                "unit": "°C"
-            },
-            {
-                "label": "Účinnosť (z analyzátora)",
-                "required": "Podľa výrobcu",
-                "requiredField": "inp-req-efficiency",
-                "field": "inp-efficiency",
-                "unit": "%"
             },
             {
                 "label": "Komínový ťah",
